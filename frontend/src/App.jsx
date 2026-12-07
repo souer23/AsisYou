@@ -22,13 +22,17 @@ function App({ onLogout }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [perfil, setPerfil] = useState(null)
   const [errorPerfil, setErrorPerfil] = useState('')
+  const [filtroEvaluaciones, setFiltroEvaluaciones] = useState('todas')
 
   useEffect(() => {
     let activo = true
 
     obtenerPerfil()
       .then((datos) => {
-        if (activo) setPerfil(datos)
+        if (activo) {
+          setPerfil(datos)
+          setErrorPerfil('')
+        }
       })
       .catch((error) => {
         if (activo) setErrorPerfil(error.message)
@@ -40,6 +44,8 @@ function App({ onLogout }) {
   }, [])
 
   const asignaturas = perfil?.asignaturas ?? []
+  const evaluaciones = perfil?.evaluaciones ?? []
+  const asistencias = perfil?.asistencias ?? []
   const proximasActividades = perfil?.proximas_actividades ?? []
 
   const asignaturasDestacadas = [...asignaturas]
@@ -53,6 +59,12 @@ function App({ onLogout }) {
       return notaA - notaB
     })
     .slice(0, 3)
+
+  const evaluacionesFiltradas = evaluaciones.filter((ev) => {
+    if (filtroEvaluaciones === 'cumplidas') return ev.cumplida
+    if (filtroEvaluaciones === 'pendientes') return !ev.cumplida
+    return true
+  })
 
   const primerNombre = perfil?.nombre?.split(' ')[0] ?? 'estudiante'
 
@@ -120,6 +132,12 @@ function App({ onLogout }) {
         </header>
 
         <div className="page-content">
+          {errorPerfil && (
+            <div className="placeholder-note" style={{ marginBottom: 16 }}>
+              No se pudo cargar la información académica: {errorPerfil}
+            </div>
+          )}
+
           {activeNav === 'inicio' ? (
             <>
               <section className="welcome-row">
@@ -300,6 +318,156 @@ function App({ onLogout }) {
                   ))
                 )}
               </div>
+            </section>
+          ) : activeNav === 'notas' ? (
+            <section className="panel" style={{ paddingBottom: 20 }}>
+              <div className="panel-heading">
+                <div>
+                  <h2>Mis notas</h2>
+                  <p>Calificaciones y ponderaciones registradas por asignatura</p>
+                </div>
+                <button className="text-button" onClick={() => setActiveNav('inicio')} type="button">
+                  Volver al inicio <span>→</span>
+                </button>
+              </div>
+
+              {asignaturas.length === 0 ? (
+                <p>No hay calificaciones registradas.</p>
+              ) : (
+                <div className="subject-list">
+                  {asignaturas.map((subject, index) => (
+                    <article className="subject-row" key={subject.codigo} style={{ alignItems: 'flex-start' }}>
+                      <div className={`subject-symbol subject-symbol--${index % 2 === 0 ? 'yellow' : 'blue'}`}>
+                        {subject.nombre.charAt(0)}
+                      </div>
+
+                      <div className="subject-info" style={{ flex: 1 }}>
+                        <strong>{subject.nombre}</strong>
+                        <span>{subject.codigo} · Sección {subject.seccion}</span>
+                        <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                          {(subject.evaluaciones ?? []).map((ev) => (
+                            <div key={ev.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: '0.9rem' }}>
+                              <span>
+                                {ev.nombre} ({ev.ponderacion}%) — <strong>{ev.estado}</strong>
+                              </span>
+                              <strong>{ev.calificacion ?? 'Pendiente'}</strong>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="subject-grade">
+                        <strong>{subject.promedio ?? '—'}</strong>
+                        <span>Promedio actual</span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          ) : activeNav === 'asistencia' ? (
+            <section className="panel" style={{ paddingBottom: 20 }}>
+              <div className="panel-heading">
+                <div>
+                  <h2>Asistencia</h2>
+                  <p>Estado de asistencia y clases por asignatura</p>
+                </div>
+                <button className="text-button" onClick={() => setActiveNav('inicio')} type="button">
+                  Volver al inicio <span>→</span>
+                </button>
+              </div>
+
+              {asistencias.length === 0 ? (
+                <p>No hay registros de asistencia disponibles.</p>
+              ) : (
+                <div className="subject-list">
+                  {asistencias.map((item, index) => (
+                    <article className="subject-row" key={`${item.codigo}-${item.seccion}`}>
+                      <div className={`subject-symbol subject-symbol--${index % 2 === 0 ? 'yellow' : 'blue'}`}>
+                        {item.asignatura.charAt(0)}
+                      </div>
+
+                      <div className="subject-info">
+                        <strong>{item.asignatura}</strong>
+                        <span>{item.codigo} · Sección {item.seccion}</span>
+                        {item.requiere_asistencia ? (
+                          <span>
+                            Presentes: {item.clases_presentes} / {item.clases_realizadas} clases realizadas · Restantes: {item.clases_restantes} · Mínimo: {item.asistencia_minima}%
+                          </span>
+                        ) : (
+                          <span>Esta sección no exige asistencia mínima.</span>
+                        )}
+                      </div>
+
+                      <div className="subject-grade">
+                        <strong>{item.porcentaje_actual !== null ? `${item.porcentaje_actual}%` : '—'}</strong>
+                        <span>Asistencia actual</span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          ) : activeNav === 'evaluaciones' ? (
+            <section className="panel" style={{ paddingBottom: 20 }}>
+              <div className="panel-heading" style={{ flexWrap: 'wrap', gap: 12 }}>
+                <div>
+                  <h2>Evaluaciones</h2>
+                  <p>Revisa cuáles evaluaciones ya están cumplidas y cuáles quedan pendientes</p>
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    className={filtroEvaluaciones === 'todas' ? 'primary-button' : 'text-button'}
+                    onClick={() => setFiltroEvaluaciones('todas')}
+                  >
+                    Todas ({evaluaciones.length})
+                  </button>
+                  <button
+                    type="button"
+                    className={filtroEvaluaciones === 'cumplidas' ? 'primary-button' : 'text-button'}
+                    onClick={() => setFiltroEvaluaciones('cumplidas')}
+                  >
+                    Cumplidas ({evaluaciones.filter((e) => e.cumplida).length})
+                  </button>
+                  <button
+                    type="button"
+                    className={filtroEvaluaciones === 'pendientes' ? 'primary-button' : 'text-button'}
+                    onClick={() => setFiltroEvaluaciones('pendientes')}
+                  >
+                    Pendientes ({evaluaciones.filter((e) => !e.cumplida).length})
+                  </button>
+                </div>
+              </div>
+
+              {evaluacionesFiltradas.length === 0 ? (
+                <p>No hay evaluaciones para este filtro.</p>
+              ) : (
+                <div className="subject-list">
+                  {evaluacionesFiltradas.map((ev, index) => (
+                    <article className="subject-row" key={ev.id}>
+                      <div className={`subject-symbol subject-symbol--${index % 2 === 0 ? 'yellow' : 'blue'}`}>
+                        {ev.cumplida ? '✓' : '•'}
+                      </div>
+
+                      <div className="subject-info">
+                        <strong>{ev.nombre} — {ev.asignatura}</strong>
+                        <span>
+                          {ev.tipo} · Fecha: {ev.fecha} · Ponderación: {ev.ponderacion}%
+                        </span>
+                        <span>
+                          Estado: <strong>{ev.estado}</strong>
+                        </span>
+                      </div>
+
+                      <div className="subject-grade">
+                        <strong>{ev.calificacion ?? '—'}</strong>
+                        <span>{ev.cumplida ? 'Calificación' : ev.estado}</span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
             </section>
           ) : (
             <section className="placeholder-page">
