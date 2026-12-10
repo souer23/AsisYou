@@ -1,8 +1,14 @@
 """Resolución de referencias académicas sobre inscripciones autorizadas."""
 import re
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass
 from rapidfuzz.distance import DamerauLevenshtein
+
+
+UMBRAL_SUGERENCIA = 70
+UMBRAL_AUTOMATICO = 85
+MARGEN_MINIMO = 10
 
 
 def normalizar_texto(texto):
@@ -25,12 +31,27 @@ def _codigo(ins):
     return normalizar_texto(ins.seccion.asignatura.codigo)
 
 
-def resolver_asignatura(mencion, inscripciones):
-    """Recibe el fragmento de asignatura, nunca la pregunta completa.
+def _niveles(texto):
+    return tuple(p for p in texto.split() if re.fullmatch(r'[ivxlcdm]+|\d+', p))
 
-    Los umbrales son iniciales y conservadores; un resultado aproximado
-    no es una autorización. Las inscripciones deben venir del usuario.
-    """
+
+def _error_menor(consulta, nombre):
+    """Corrige una edición en una palabra larga o diferencias de plural."""
+    palabras, oficiales = consulta.split(), nombre.split()
+    if len(palabras) != len(oficiales):
+        return False
+    diferencias = [(a, b) for a, b in zip(palabras, oficiales) if a != b]
+    if not diferencias:
+        return False
+    if all(min(len(a), len(b)) >= 4 and (a + 's' == b or b + 's' == a)
+           for a, b in diferencias):
+        return True
+    return (len(diferencias) == 1 and min(map(len, diferencias[0])) >= 4
+            and DamerauLevenshtein.distance(*diferencias[0]) == 1)
+
+
+def resolver_asignatura(mencion, inscripciones):
+    """Identifica una asignatura únicamente entre inscripciones autorizadas."""
     consulta = normalizar_texto(mencion)
     opciones = list(inscripciones)
     if not consulta:
@@ -46,21 +67,25 @@ def resolver_asignatura(mencion, inscripciones):
                  f' {consulta} ' in f' {_nombre(i)} ']
     if parciales:
         return Coincidencia('resuelta' if len(parciales) == 1 else 'ambigua', parciales)
-    # Un código o número de nivel no se corrige automáticamente.
+    # No corregir códigos ni niveles explícitos a otros números o niveles.
     if len(consulta) < 4 or any(c.isdigit() for c in consulta):
         return Coincidencia('no_encontrada', [])
     ranking = sorted(
         [(DamerauLevenshtein.normalized_similarity(consulta, _nombre(i)) * 100, i)
-         for i in opciones], key=lambda par: par[0], reverse=True)
-    if not ranking or ranking[0][0] < 70:
+         for i in opciones if _niveles(consulta) == _niveles(_nombre(i))],
+        key=lambda par: par[0], reverse=True)
+    if not ranking or ranking[0][0] < UMBRAL_SUGERENCIA:
         return Coincidencia('no_encontrada', [])
-    mejor = ranking[0][0]
-    cercanas = [i for p, i in ranking if p >= 70 and mejor - p < 10]
+    mejor, candidato = ranking[0]
+    cercanas = [i for p, i in ranking
+                if p >= UMBRAL_SUGERENCIA and mejor - p < MARGEN_MINIMO]
     if len(cercanas) > 1:
         return Coincidencia('ambigua', cercanas[:5])
-    # Incluso las coincidencias altas requieren confirmación si no son exactas.
-    # Todavía no hay memoria para responder solamente «sí».
-    return Coincidencia('sugerencia', [ranking[0][1]])
+    margen = mejor - ranking[1][0] if len(ranking) > 1 else 100
+    if (mejor >= UMBRAL_AUTOMATICO and margen >= MARGEN_MINIMO
+            and _error_menor(consulta, _nombre(candidato))):
+        return Coincidencia('resuelta', [candidato])
+    return Coincidencia('sugerencia', [candidato])
 
 
 def etiqueta(ins):
@@ -70,10 +95,14 @@ def etiqueta(ins):
 
 def mensaje_coincidencia(resultado):
     if resultado.estado == 'no_encontrada':
-        return 'No encontré esa asignatura entre tus inscripciones activas. Revisa su nombre o código en el portal.'
+        return 'No encontré ese ramo entre tus asignaturas inscritas. ¿Puedes revisar su nombre?'
     if resultado.estado == 'sugerencia':
-        return f'¿Te refieres a {etiqueta(resultado.opciones[0])}? Repite la pregunta usando ese nombre o código.'
+        nombre = resultado.opciones[0].seccion.asignatura.nombre
+        return f'¿Te refieres a {nombre}? Por ahora, repite tu pregunta con ese nombre.'
     if resultado.estado == 'ambigua':
-        opciones = '; '.join(etiqueta(i) for i in resultado.opciones)
-        return f'Encontré varias coincidencias: {opciones}. ¿Cuál quieres consultar? Repite la pregunta indicando la asignatura y, si corresponde, la sección.'
-    return '¿Qué asignatura quieres consultar? Indica su nombre o código, o pide todas tus asignaturas.'
+        nombres = Counter(_nombre(i) for i in resultado.opciones)
+        opciones = [etiqueta(i) if nombres[_nombre(i)] > 1 else i.seccion.asignatura.nombre
+                    for i in resultado.opciones]
+        texto = ', '.join(opciones[:-1]) + ' o ' + opciones[-1] if len(opciones) > 1 else opciones[0]
+        return f'¿Te refieres a {texto}? Repite tu pregunta indicando cuál quieres consultar.'
+    return '¿Qué asignatura quieres consultar? También puedes pedirme todas tus asignaturas.'

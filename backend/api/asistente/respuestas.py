@@ -11,7 +11,8 @@ def formato_porcentaje(valor):
 
 
 def saludar(nombre):
-    return f'¡Hola, {nombre or "estudiante"}! Soy AsisYou, tu asistente académico. ¿En qué puedo ayudarte hoy?'
+    saludo = f'¡Hola, {nombre}!' if nombre else '¡Hola!'
+    return f'{saludo} ¿En qué te puedo ayudar hoy?'
 
 
 def fuera_de_alcance():
