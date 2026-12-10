@@ -13,7 +13,7 @@ def cargar_contexto(sesion, estudiante_id, ahora=None):
             or not 0 <= ahora - datos['actualizado'] <= DURACION):
         sesion.pop(CLAVE, None)
         return {}
-    return {k: datos[k] for k in ('intencion', 'inscripcion_id', 'pendiente') if k in datos}
+    return {k: datos[k] for k in ('intencion', 'inscripcion_id', 'pendiente', 'detalle') if k in datos}
 
 
 def guardar_contexto(sesion, estudiante_id, contexto, ahora=None):

@@ -4,6 +4,7 @@ from urllib.request import Request, urlopen
 from urllib.error import URLError
 from ..llm import MODELO, OLLAMA_URL
 from .identificacion import normalizar_texto
+from .detalles import DETALLES
 
 INTENCIONES = {'NOTAS', 'PROMEDIO', 'ASISTENCIA', 'EVALUACIONES', 'SIMULACION',
                'ACLARACION', 'INSCRIPCION', 'OTRA'}
@@ -32,15 +33,19 @@ def validar_interpretacion(datos, mensaje):
         return None
     if mencion is not None:
         alcance = 'ESPECIFICO'
-    return {'intencion': intencion, 'alcance': alcance, 'asignatura': mencion}
+    resultado = {'intencion': intencion, 'alcance': alcance, 'asignatura': mencion}
+    detalle = datos.get('detalle')
+    if isinstance(detalle, str) and detalle in DETALLES.get(intencion, set()):
+        resultado['detalle'] = detalle
+    return resultado
 
 
 def interpretar_consulta(mensaje, contexto):
     instrucciones = '''Eres un extractor de consultas académicas. Devuelve solo JSON con:
 {"intencion":"NOTAS|PROMEDIO|ASISTENCIA|EVALUACIONES|SIMULACION|ACLARACION|INSCRIPCION|OTRA",
- "alcance":"ESPECIFICO|GENERAL|CONTEXTUAL|IMPLICITO", "asignatura":null}
+ "alcance":"ESPECIFICO|GENERAL|CONTEXTUAL|IMPLICITO", "asignatura":null, "detalle":null}
 NOTAS: calificaciones individuales. PROMEDIO: promedio o nota necesaria.
-ASISTENCIA: asistencia, faltas o proyección. EVALUACIONES: evaluaciones pendientes sin nota.
+ASISTENCIA: asistencia, faltas o proyección. Detalle FALTAS si pregunta por ausencias pasadas; MARGEN si pregunta cuántas puede faltar; PROYECCION si pregunta el máximo asistiendo a todas. PROMEDIO: detalle NOTA_NECESARIA si pide la nota requerida. En otras consultas detalle=null. EVALUACIONES: evaluaciones pendientes sin nota.
 SIMULACION: propone calificaciones hipotéticas. ACLARACION: corrige o selecciona un ramo de una pregunta anterior.
 INSCRIPCION: afirma o consulta si cursa una asignatura. OTRA: otras preguntas.
 ESPECIFICO: menciona un ramo. GENERAL: pide todos o información en general.
@@ -52,7 +57,7 @@ Una pregunta nueva tiene prioridad sobre una aclaración anterior. No inventes d
         {'role': 'system', 'content': instrucciones},
         {'role': 'user', 'content': json.dumps({'contexto': contexto, 'mensaje': mensaje}, ensure_ascii=False)}],
         'format': 'json', 'stream': False,
-        'options': {'temperature': 0, 'num_predict': 120}}
+        'options': {'temperature': 0, 'num_predict': 150}}
     solicitud = Request(OLLAMA_URL, data=json.dumps(carga).encode('utf-8'),
                         headers={'Content-Type': 'application/json'}, method='POST')
     try:

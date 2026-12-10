@@ -4,6 +4,7 @@ from collections import Counter
 from .enrutador import interpretar_directo, ALCANCES_GENERALES
 from .identificacion import normalizar_texto, resolver_asignatura, etiqueta
 from .respuestas import saludar, fuera_de_alcance
+from .detalles import detectar_detalle, DETALLES
 
 OPERACIONES = {'NOTAS', 'PROMEDIO', 'ASISTENCIA', 'EVALUACIONES'}
 AFIRMACIONES = {'si', 'si ese', 'si esa', 'si correcto', 'correcto', 'exacto', 'asi es', 'si por favor'}
@@ -51,7 +52,7 @@ def _etiquetas(opciones):
     return [etiqueta(i) if nombres[normalizar_texto(_nombre(i))] > 1 else _nombre(i) for i in opciones]
 
 
-def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpretar, simular):
+def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpretar, simular, operaciones_detalle=None):
     """Devuelve (respuesta, nuevo contexto). Las inscripciones ya están autorizadas."""
     texto = normalizar_texto(mensaje)
     nombre = estudiante.usuario.first_name
@@ -60,13 +61,19 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
     p = contexto.get('pendiente') or {}
     anterior = p.get('intencion') or contexto.get('intencion')
     ultima = por_id.get(contexto.get('inscripcion_id'))
+    operaciones_detalle = operaciones_detalle or {}
+    detalle_actual = None
 
     def ejecutar(intencion, seleccion, contextual=False):
         if intencion == 'INSCRIPCION':
             respuesta = f'{_nombre(seleccion[0])} sí aparece entre tus inscripciones activas.'
             return respuesta, {'inscripcion_id': seleccion[0].pk}
-        respuesta = operaciones[intencion](seleccion)
+        detalle = detalle_actual if detalle_actual in DETALLES.get(intencion, set()) else None
+        funcion = operaciones_detalle.get((intencion, detalle), operaciones[intencion])
+        respuesta = funcion(seleccion)
         nuevo = {'intencion': intencion}
+        if detalle:
+            nuevo['detalle'] = detalle
         if len(seleccion) == 1 and contextual != 'GENERAL':
             nuevo['inscripcion_id'] = seleccion[0].pk
         if contextual is True:
@@ -74,15 +81,21 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
         return respuesta, nuevo
 
     def por_mencion(intencion, mencion, revision=False):
+        # El detalle pertenece a la operación pendiente, no a cualquier tema nuevo.
+        def pendiente(tipo, opciones=()):
+            nuevo = _pendiente(tipo, intencion, mencion, opciones)
+            if detalle_actual in DETALLES.get(intencion, set()):
+                nuevo['pendiente']['detalle'] = detalle_actual
+            return nuevo
         r = resolver_asignatura(mencion, cursos)
         if r.estado == 'resuelta':
             return ejecutar(intencion, r.opciones)
         if r.estado == 'sugerencia':
-            return f'¿Te refieres a {_nombre(r.opciones[0])}?', _pendiente('SUGERENCIA', intencion, mencion, r.opciones)
+            return f'¿Te refieres a {_nombre(r.opciones[0])}?', pendiente('SUGERENCIA', r.opciones)
         if r.estado == 'ambigua':
             opciones = _etiquetas(r.opciones)
             return ('¿Cuál de estos ramos quieres consultar? ' + '; '.join(opciones) + '.',
-                    _pendiente('AMBIGUA', intencion, mencion, r.opciones))
+                    pendiente('AMBIGUA', r.opciones))
         ramo = str(mencion or '')[:160].strip()
         if revision:
             respuesta = (f'Volví a revisar tus inscripciones activas y «{ramo}» no aparece. '
@@ -90,7 +103,7 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
         else:
             respuesta = (f'No encontré «{ramo}» entre tus inscripciones activas. '
                          'Puedes indicarme otro ramo o revisar tus asignaturas en el portal.')
-        return respuesta, _pendiente('NO_ENCONTRADA', intencion, ramo)
+        return respuesta, pendiente('NO_ENCONTRADA')
 
     if texto in {'nueva conversacion', 'reiniciar conversacion', 'borrar contexto'}:
         return 'Listo, podemos empezar una nueva consulta. ¿En qué te ayudo?', {}
@@ -104,13 +117,17 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
 
     # Una consulta explícita nueva tiene prioridad sobre las aclaraciones.
     if datos is None and p and anterior in OPERACIONES | {'INSCRIPCION'}:
+        detalle_actual = p.get('detalle')
         if texto in AFIRMACIONES and p['tipo'] == 'SUGERENCIA':
             candidatas = [por_id[i] for i in p['opciones'] if i in por_id]
             if len(candidatas) == 1:
                 return ejecutar(anterior, candidatas)
             return 'Esa inscripción ya no está disponible. Indícame el ramo que quieres consultar.', {}
         if texto in NEGACIONES:
-            return 'Entendido. Indícame el ramo correcto o inicia otra consulta.', _pendiente('ELEGIR', anterior)
+            nuevo = _pendiente('ELEGIR', anterior)
+            if detalle_actual:
+                nuevo['pendiente']['detalle'] = detalle_actual
+            return 'Entendido. Indícame el ramo correcto o inicia otra consulta.', nuevo
         ordinal = re.fullmatch(r'(?:(?:el|la) )?(' + '|'.join(ORDINALES) + r')', texto)
         if ordinal and p['tipo'] == 'AMBIGUA':
             pos = ORDINALES[ordinal.group(1)]
@@ -126,7 +143,11 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
         if afirmacion and not re.match(r'(?:un|una) \d', afirmacion.group(1)):
             return por_mencion(anterior, afirmacion.group(1), revision=True)
         if correccion:
-            return por_mencion(anterior, correccion.group(1))
+            fragmento = re.sub(r'^(?:dime|muestrame|consulta|revisa|sobre|en|de)(?: (?:sobre|en|de))? ', '', correccion.group(1), count=1)
+            # Solo aceptar correcciones reconocibles o que repitan la mención previa.
+            candidato = resolver_asignatura(fragmento, cursos)
+            if candidato.estado != 'no_encontrada' or fragmento == normalizar_texto(p.get('mencion')):
+                return por_mencion(anterior, fragmento)
         if p.get('mencion') and texto == normalizar_texto(p['mencion']):
             return por_mencion(anterior, texto, revision=p['tipo'] == 'NO_ENCONTRADA')
         if texto in ALCANCES_GENERALES and anterior in OPERACIONES:
@@ -136,6 +157,7 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
         if r.estado in {'resuelta', 'ambigua'}:
             return por_mencion(anterior, texto)
 
+    detalle_actual = None
     if datos is None and texto.startswith(('si me saco ', 'si saco ', 'si obtengo ', 'si tengo un ', 'si tuviera ')):
         return simular(estudiante, mensaje), {}
 
@@ -149,16 +171,21 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
             return 'No pude interpretar esa consulta. ¿Puedes plantearla indicando qué necesitas saber?', contexto
 
     intencion, alcance, mencion = datos['intencion'], datos['alcance'], datos['asignatura']
+    detalle_actual = detectar_detalle(mensaje, intencion) or datos.get('detalle')
+    if not detalle_actual and re.fullmatch(r'y (?:en|de) .+', texto) and intencion == contexto.get('intencion'):
+        detalle_actual = contexto.get('detalle')
     if intencion == 'SIMULACION':
         # La simulación previa conserva su contrato; su memoria se integra en otra etapa.
         return simular(estudiante, mensaje), {}
     if intencion == 'ACLARACION':
+        detalle_actual = p.get('detalle')
         if not p or anterior not in OPERACIONES | {'INSCRIPCION'}:
             return '¿Qué información de ese ramo quieres consultar?', {}
         if mencion:
             return por_mencion(anterior, mencion)
         return 'Indícame el nombre del ramo que quieres consultar.', contexto
     if intencion == 'INSCRIPCION':
+        detalle_actual = p.get('detalle')
         if mencion:
             return por_mencion(anterior if p and anterior in OPERACIONES else 'INSCRIPCION', mencion, revision=bool(p))
         return '¿Qué asignatura quieres verificar?', _pendiente('ELEGIR', 'INSCRIPCION')
@@ -172,11 +199,17 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
         if ultima:
             return ejecutar(intencion, [ultima])
         # No reutilizar una asignatura que ya no está activa.
-        return '¿De qué ramo estamos hablando? También puedes pedirme todos.', _pendiente('ELEGIR', intencion)
+        nuevo = _pendiente('ELEGIR', intencion)
+        if detalle_actual:
+            nuevo['pendiente']['detalle'] = detalle_actual
+        return '¿De qué ramo estamos hablando? También puedes pedirme todos.', nuevo
     # Sin una referencia explícita, notas y evaluaciones suelen ser generales;
     # una pregunta de asistencia/promedio tras un ramo reciente puede ser contextual.
     if ultima and intencion in {'ASISTENCIA', 'PROMEDIO'}:
         return ejecutar(intencion, [ultima], True)
     if contexto.get('inscripcion_id') and not ultima and intencion in {'ASISTENCIA', 'PROMEDIO'}:
-        return 'La inscripción anterior ya no está disponible. Indícame el ramo que quieres consultar.', _pendiente('ELEGIR', intencion)
+        nuevo = _pendiente('ELEGIR', intencion)
+        if detalle_actual:
+            nuevo['pendiente']['detalle'] = detalle_actual
+        return 'La inscripción anterior ya no está disponible. Indícame el ramo que quieres consultar.', nuevo
     return ejecutar(intencion, cursos, 'GENERAL')
