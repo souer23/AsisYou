@@ -96,6 +96,28 @@ def chat(request):
         )
 
     consulta = mensaje.lower()
+    consulta_normalizada = normalizar_texto(mensaje).strip("¿?¡!. ,")
+
+    # responder saludos simples sin consultar ollama
+    if consulta_normalizada in {
+        "hola",
+        "buenas",
+        "buenos dias",
+        "buenas tardes",
+        "buenas noches",
+        "hola como estas",
+        "hola, como estas"
+    }:
+        nombre = request.user.first_name or "estudiante"
+
+        return Response({
+            "reply": (
+                f"¡Hola, {nombre}! Soy AsisYou, tu asistente académico. "
+                "¿En qué puedo ayudarte hoy?"
+            )
+        })
+
+    # interpretar las demás consultas mediante el modelo
     intencion = detectar_intencion(mensaje)
 
     # 1. Simulaciones de notas hipotéticas
