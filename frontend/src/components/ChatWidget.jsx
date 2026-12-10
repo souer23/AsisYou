@@ -10,7 +10,7 @@ const welcomeMessage = {
 const suggestions = [
   '¿Qué promedio llevo?',
   '¿Cuánto llevo de asistencia?',
-  '¿Qué evaluaciones tengo pronto?',
+  '¿Qué evaluaciones tengo pendientes?',
 ]
 
 function ChatWidget({ nombreEstudiante }) {
