@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { sendMessage } from '../services/api'
 import './ChatWidget.css'
+import Asisyou from '../assets/AsisYou.jpeg';
 
 const welcomeMessage = {
   id: 'welcome',
@@ -70,7 +71,9 @@ function ChatWidget({ nombreEstudiante }) {
     <>
       {!isOpen && (
         <button className="chat-launcher" type="button" onClick={() => setIsOpen(true)} aria-label="Abrir chat de AsisYou">
-          <span className="launcher-sparkle">✦</span>
+          <span className="launcher-sparkle">
+            <img src={Asisyou} alt="AsisYou" className="launcher-avatar" />
+          </span>
           <span className="launcher-label">¿Necesitas ayuda?</span>
           <span className="launcher-icon">☏</span>
         </button>
@@ -79,7 +82,9 @@ function ChatWidget({ nombreEstudiante }) {
       {isOpen && (
         <section className={`chat-window ${isExpanded ? 'chat-window--expanded' : ''}`} aria-label="Asistente AsisYou">
           <header className="chat-header">
-            <div className="chat-brand-icon">✦</div>
+            <div className="chat-brand-icon">
+              <img src={Asisyou} alt="AsisYou" className="launcher-avatar" />
+            </div>
             <div className="chat-header-copy"><strong>AsisYou</strong><span><i /> Asistente académico</span></div>
             <div className="chat-header-actions">
               <button type="button" onClick={() => setIsExpanded((expanded) => !expanded)} aria-label={isExpanded ? 'Reducir chat' : 'Ampliar chat'} title={isExpanded ? 'Reducir' : 'Ampliar'}>{isExpanded ? '⤢' : '⛶'}</button>
