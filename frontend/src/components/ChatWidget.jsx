@@ -5,9 +5,8 @@ import './ChatWidget.css'
 const welcomeMessage = {
   id: 'welcome',
   role: 'assistant',
-  content: '¡Hola! Soy AsisYou, tu asistente académico. ¿En qué puedo ayudarte hoy?',
+  content: 'Puedo ayudarte a consultar tus notas, revisar tu asistencia, conocer tus evaluaciones pendientes y simular calificaciones. ¿Qué te gustaría consultar?',
 }
-
 const suggestions = [
   '¿Qué promedio llevo?',
   '¿Cuánto llevo de asistencia?',
@@ -97,7 +96,7 @@ function ChatWidget({ nombreEstudiante }) {
                 <div className="message-bubble">
                   <p>
                     {item.id === 'welcome' && nombreEstudiante
-                      ? `¡Hola, ${nombreEstudiante}! Soy AsisYou, tu asistente académico. ¿En qué puedo ayudarte hoy?`
+                      ? `¡Hola, ${nombreEstudiante}! ${item.content}`
                       : item.content}
                   </p>
                   <span className="message-time">{item.role === 'assistant' ? 'AsisYou' : 'Tú'}</span>
