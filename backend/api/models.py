@@ -346,3 +346,25 @@ class DocumentoInstitucional(models.Model):
 
     def __str__(self):
         return self.titulo
+    
+class FragmentoDocumento(models.Model):
+    documento = models.ForeignKey(
+        DocumentoInstitucional,
+        on_delete=models.CASCADE,
+        related_name='fragmentos'
+    )
+    orden = models.PositiveIntegerField()
+    contenido = models.TextField()
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['documento', 'orden']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['documento', 'orden'],
+                name='fragmento_unico_por_documento'
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.documento.titulo} #{self.orden}"
