@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { sendMessage } from '../services/api'
 import './ChatWidget.css'
-import Asisyou from '../assets/AsisYou.jpeg';
+import Asisyou from '../assets/AsisYou.png';
 
 const welcomeMessage = {
   id: 'welcome',

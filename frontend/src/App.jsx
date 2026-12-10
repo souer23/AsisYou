@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ChatWidget from './components/ChatWidget'
 import { obtenerPerfil } from './services/api'
 import './App.css'
@@ -20,9 +20,11 @@ const navItems = [
 function App({ onLogout }) {
   const [activeNav, setActiveNav] = useState('inicio')
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [perfilMenuOpen, setPerfilMenuOpen] = useState(false)
   const [perfil, setPerfil] = useState(null)
   const [errorPerfil, setErrorPerfil] = useState('')
   const [filtroEvaluaciones, setFiltroEvaluaciones] = useState('todas')
+  const perfilMenuRef = useRef(null)
 
   useEffect(() => {
     let activo = true
@@ -42,6 +44,24 @@ function App({ onLogout }) {
       activo = false
     }
   }, [])
+
+  useEffect(() => {
+    function manejarClicFuera(event) {
+      if (perfilMenuRef.current && !perfilMenuRef.current.contains(event.target)) {
+        setPerfilMenuOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', manejarClicFuera)
+    return () => document.removeEventListener('mousedown', manejarClicFuera)
+  }, [])
+
+  function manejarCerrarSesion() {
+    setPerfilMenuOpen(false)
+    if (typeof onLogout === 'function') {
+      onLogout()
+    }
+  }
 
   const asignaturas = perfil?.asignaturas ?? []
   const evaluaciones = perfil?.evaluaciones ?? []
@@ -115,18 +135,41 @@ function App({ onLogout }) {
 
       <main className="main-area">
         <header className="topbar">
-          <button type="button" className="primary-button" onClick={onLogout}> Cerrar sesión </button>
           <button className="mobile-menu" type="button" aria-label="Abrir menú" onClick={() => setSidebarOpen((open) => !open)}>☰</button>
           <div className="breadcrumb"><span>Portal estudiantil</span><span className="breadcrumb-separator">/</span><strong>{activeLabel}</strong></div>
           <div className="topbar-actions">
-
             <button className="icon-button notification-button" aria-label="Notificaciones" type="button">
               ♧<span className="notification-dot" />
             </button>
-            <div className="profile">
-              <div className="avatar">{perfil?.iniciales ?? '—'}</div>
-              <div className="profile-copy"><strong>{perfil?.nombre ?? 'Cargando perfil...'}</strong><span>Estudiante</span></div>
-              <span className="profile-chevron">⌄</span>
+
+            <div className="profile-menu-wrapper" ref={perfilMenuRef}>
+              <button
+                type="button"
+                className="profile profile-trigger"
+                aria-expanded={perfilMenuOpen}
+                aria-haspopup="menu"
+                onClick={() => setPerfilMenuOpen((prev) => !prev)}
+              >
+                <span className="avatar">{perfil?.iniciales ?? '—'}</span>
+                <span className="profile-copy">
+                  <strong>{perfil?.nombre ?? 'Cargando perfil...'}</strong>
+                  <span>Estudiante</span>
+                </span>
+                <span className="profile-chevron" aria-hidden="true">⌄</span>
+              </button>
+
+              {perfilMenuOpen && (
+                <div className="profile-dropdown" role="menu">
+                  <button
+                    type="button"
+                    className="profile-dropdown-item profile-dropdown-logout"
+                    role="menuitem"
+                    onClick={manejarCerrarSesion}
+                  >
+                    Cerrar sesión
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </header>
