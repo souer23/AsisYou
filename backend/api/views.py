@@ -12,7 +12,7 @@ from rest_framework.response import Response
 
 from .asistencia_calculos import calcular_asistencia
 from .calculos import calcular_notas
-from .llm import detectar_intencion
+from .llm import detectar_intencion, responder_reglamento
 from .models import Asistencia, Clase, Estudiante, Evaluacion, Inscripcion, Nota
 from .simulaciones import responder_simulacion
 
@@ -96,6 +96,7 @@ def chat(request):
         )
 
     consulta = mensaje.lower()
+    consulta_norm = normalizar_texto(mensaje)
     intencion = detectar_intencion(mensaje)
 
     # 1. Simulaciones de notas hipotéticas
@@ -297,10 +298,39 @@ def chat(request):
 
         return Response({"reply": "\n".join(respuesta)})
 
+    # 5. Consultas sobre reglamentos, normativas, trámites y solicitudes
+    es_reglamento = intencion == "REGLAMENTO" or any(
+        palabra in consulta_norm
+        for palabra in [
+            "reglamento",
+            "normativa",
+            "justificar",
+            "justificacion",
+            "solicitud",
+            "solicitudes",
+            "beneficio",
+            "beneficios",
+            "plazo",
+            "plazos",
+            "certificado",
+            "protocolo",
+            "guia",
+            "tramite",
+            "tramites",
+        ]
+    )
+
+    if es_reglamento:
+        resultado_rag = responder_reglamento(mensaje)
+        return Response({
+            "reply": resultado_rag["respuesta"],
+            "fuentes": resultado_rag["fuentes"],
+        })
+
     return Response({
         "reply": (
             "¡Hola! Soy AsisYou. Puedes preguntarme por tus notas, "
-            "promedios, asistencia o simular una evaluación."
+            "promedios, asistencia, simular una evaluación o consultar reglamentos."
         )
     })
 
