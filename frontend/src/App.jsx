@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import ChatWidget from './components/ChatWidget'
 import { obtenerPerfil } from './services/api'
 import './App.css'
-
+import imagenUTMs from './assets/logo-utm.png'
 const MESES = [
   'ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN',
   'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'
@@ -94,7 +94,13 @@ function App({ onLogout }) {
     <div className="app-shell">
       <aside className={`sidebar ${sidebarOpen ? 'sidebar--open' : ''}`}>
         <a className="brand" href="#inicio" onClick={() => setActiveNav('inicio')}>
-          <span className="brand-mark">A</span>
+        <span className="utm-simbolo" aria-hidden="true">
+          <img 
+            src={imagenUTMs} 
+            alt="" 
+            style={{ width: '100%', height: '100%', objectFit: 'contain' }} 
+          />
+        </span>
           <span className="brand-copy">
             <strong>UTM</strong>
             <small>Universidad Tecnológica<br />del Maule</small>
@@ -122,12 +128,12 @@ function App({ onLogout }) {
 
         <div className="sidebar-bottom">
           <div className="help-card">
-            <span className="help-card-icon">✦</span>
+            
             <strong>¿Necesitas ayuda?</strong>
             <p>AsisYou puede ayudarte con tus dudas académicas.</p>
             <span className="help-card-hint">Abre el asistente ↘</span>
           </div>
-          <div className="sidebar-footer">© 2026 UTM · Portal de demostración</div>
+          <div className="sidebar-footer">© 2026 UTM · Portal de nuestra institución</div>
         </div>
       </aside>
 

@@ -75,7 +75,7 @@ function ChatWidget({ nombreEstudiante }) {
             <img src={Asisyou} alt="AsisYou" className="launcher-avatar" />
           </span>
           <span className="launcher-label">¿Necesitas ayuda?</span>
-          <span className="launcher-icon">☏</span>
+
         </button>
       )}
 
@@ -92,13 +92,13 @@ function ChatWidget({ nombreEstudiante }) {
             </div>
           </header>
 
-          <div className="chat-context"><span>✦</span> Tu compañero para la vida universitaria</div>
+          <div className="chat-context"><span></span> Tu compañero para la vida universitaria</div>
 
           <div className="chat-messages" aria-live="polite">
             <div className="chat-day-label">HOY</div>
             {messages.map((item) => (
               <div className={`message-row message-row--${item.role}`} key={item.id}>
-                {item.role === 'assistant' && <span className="message-avatar">✦</span>}
+                {item.role === 'assistant' }
                 <div className="message-bubble">
                   <p>
                     {item.id === 'welcome' && nombreEstudiante
@@ -111,7 +111,7 @@ function ChatWidget({ nombreEstudiante }) {
             ))}
             {isLoading && (
               <div className="message-row message-row--assistant">
-                <span className="message-avatar">✦</span>
+                <span className="message-avatar">🤖</span>
                 <div className="message-bubble typing-bubble"><span /><span /><span /><small>AsisYou está pensando…</small></div>
               </div>
             )}
