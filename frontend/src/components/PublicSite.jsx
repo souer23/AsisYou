@@ -57,7 +57,7 @@ function InicioPublico() {
             <span className="utm-etiqueta"><span className="utm-punto" /> UNIVERSIDAD TECNOLÓGICA DEL MAULE</span>
             <h1 id="utm-titulo">Una experiencia académica <em>más cercana.</em></h1>
             <p>
-              Bienvenido a la UTM, una universidad ficticia creada para demostrar
+              Bienvenido a la UTM, una universidad creada para demostrar
               cómo la tecnología puede facilitar la vida estudiantil en la Región del Maule.
             </p>
             <div className="utm-acciones">
@@ -68,7 +68,7 @@ function InicioPublico() {
                 Conoce la UTM
               </button>
             </div>
-            <span className="utm-nota-portada">Portal académico de demostración · Proyecto AsisYou</span>
+            <span className="utm-nota-portada">Portal académico</span>
           </div>
           <div className="utm-portada-visual">
             <img src={frontUTM} alt="Imagen de presentación del campus universitario UTM" />
@@ -81,8 +81,8 @@ function InicioPublico() {
               <span className="utm-etiqueta">SOBRE NOSOTROS</span>
               <h2 id="utm-sobre-titulo">Educación e innovación en un mismo lugar.</h2>
               <p>
-                La UTM es el entorno universitario ficticio en el que se desarrolla AsisYou,
-                una propuesta para simplificar el acceso a la información académica.
+                La UTM es el entorno universitario,
+                incorporamos Asis you, una propuesta para simplificar el acceso a la información académica.
               </p>
             </div>
             <div className="utm-beneficios">
@@ -107,8 +107,8 @@ function InicioPublico() {
       </main>
       <footer className="utm-pie">
         <div className="utm-contenedor utm-pie-interior">
-          <span>© 2026 UTM · Proyecto académico ficticio</span>
-          <span>Desarrollado como demostración de AsisYou</span>
+          <span>© 2026 UTM</span>
+          <span>Asisyou</span>
         </div>
       </footer>
     </div>
@@ -149,10 +149,10 @@ function LoginPublico({ onSuccess }) {
       </header>
       <main className="utm-login-centro">
         <div className="utm-login-tarjeta">
-          <div className="utm-login-emblema" aria-hidden="true">✦</div>
+         
           <span className="utm-etiqueta">PORTAL ESTUDIANTIL UTM</span>
           <h1>Bienvenido de nuevo</h1>
-          <p className="utm-login-subtitulo">Ingresa con tu cuenta de demostración para acceder a tu espacio académico.</p>
+          <p className="utm-login-subtitulo">Ingresa con tu cuenta para acceder a tu espacio académico.</p>
 
           <form onSubmit={enviarFormulario} className="utm-login-formulario">
             <label htmlFor="utm-usuario">Usuario</label>
@@ -165,7 +165,7 @@ function LoginPublico({ onSuccess }) {
             {aviso && <p role="alert" className="utm-login-aviso">{aviso}</p>}
           </form>
         </div>
-        <p className="utm-login-descargo">UTM ficticia · Acceso de demostración</p>
+        <p className="utm-login-descargo">UTM</p>
       </main>
     </div>
   )

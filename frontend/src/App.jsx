@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ChatWidget from './components/ChatWidget'
 import { obtenerPerfil } from './services/api'
 import './App.css'
-
+import imagenUTMs from './assets/logo-utm.png'
 const MESES = [
   'ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN',
   'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'
@@ -20,9 +20,11 @@ const navItems = [
 function App({ onLogout }) {
   const [activeNav, setActiveNav] = useState('inicio')
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [perfilMenuOpen, setPerfilMenuOpen] = useState(false)
   const [perfil, setPerfil] = useState(null)
   const [errorPerfil, setErrorPerfil] = useState('')
   const [filtroEvaluaciones, setFiltroEvaluaciones] = useState('todas')
+  const perfilMenuRef = useRef(null)
 
   useEffect(() => {
     let activo = true
@@ -42,6 +44,24 @@ function App({ onLogout }) {
       activo = false
     }
   }, [])
+
+  useEffect(() => {
+    function manejarClicFuera(event) {
+      if (perfilMenuRef.current && !perfilMenuRef.current.contains(event.target)) {
+        setPerfilMenuOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', manejarClicFuera)
+    return () => document.removeEventListener('mousedown', manejarClicFuera)
+  }, [])
+
+  function manejarCerrarSesion() {
+    setPerfilMenuOpen(false)
+    if (typeof onLogout === 'function') {
+      onLogout()
+    }
+  }
 
   const asignaturas = perfil?.asignaturas ?? []
   const evaluaciones = perfil?.evaluaciones ?? []
@@ -74,7 +94,13 @@ function App({ onLogout }) {
     <div className="app-shell">
       <aside className={`sidebar ${sidebarOpen ? 'sidebar--open' : ''}`}>
         <a className="brand" href="#inicio" onClick={() => setActiveNav('inicio')}>
-          <span className="brand-mark">A</span>
+        <span className="utm-simbolo" aria-hidden="true">
+          <img 
+            src={imagenUTMs} 
+            alt="" 
+            style={{ width: '100%', height: '100%', objectFit: 'contain' }} 
+          />
+        </span>
           <span className="brand-copy">
             <strong>UTM</strong>
             <small>Universidad Tecnológica<br />del Maule</small>
@@ -102,12 +128,12 @@ function App({ onLogout }) {
 
         <div className="sidebar-bottom">
           <div className="help-card">
-            <span className="help-card-icon">✦</span>
+            
             <strong>¿Necesitas ayuda?</strong>
             <p>AsisYou puede ayudarte con tus dudas académicas.</p>
             <span className="help-card-hint">Abre el asistente ↘</span>
           </div>
-          <div className="sidebar-footer">© 2026 UTM · Portal de demostración</div>
+          <div className="sidebar-footer">© 2026 UTM · Portal de nuestra institución</div>
         </div>
       </aside>
 
@@ -115,18 +141,41 @@ function App({ onLogout }) {
 
       <main className="main-area">
         <header className="topbar">
-          <button type="button" className="primary-button" onClick={onLogout}> Cerrar sesión </button>
           <button className="mobile-menu" type="button" aria-label="Abrir menú" onClick={() => setSidebarOpen((open) => !open)}>☰</button>
           <div className="breadcrumb"><span>Portal estudiantil</span><span className="breadcrumb-separator">/</span><strong>{activeLabel}</strong></div>
           <div className="topbar-actions">
-
             <button className="icon-button notification-button" aria-label="Notificaciones" type="button">
               ♧<span className="notification-dot" />
             </button>
-            <div className="profile">
-              <div className="avatar">{perfil?.iniciales ?? '—'}</div>
-              <div className="profile-copy"><strong>{perfil?.nombre ?? 'Cargando perfil...'}</strong><span>Estudiante</span></div>
-              <span className="profile-chevron">⌄</span>
+
+            <div className="profile-menu-wrapper" ref={perfilMenuRef}>
+              <button
+                type="button"
+                className="profile profile-trigger"
+                aria-expanded={perfilMenuOpen}
+                aria-haspopup="menu"
+                onClick={() => setPerfilMenuOpen((prev) => !prev)}
+              >
+                <span className="avatar">{perfil?.iniciales ?? '—'}</span>
+                <span className="profile-copy">
+                  <strong>{perfil?.nombre ?? 'Cargando perfil...'}</strong>
+                  <span>Estudiante</span>
+                </span>
+                <span className="profile-chevron" aria-hidden="true">⌄</span>
+              </button>
+
+              {perfilMenuOpen && (
+                <div className="profile-dropdown" role="menu">
+                  <button
+                    type="button"
+                    className="profile-dropdown-item profile-dropdown-logout"
+                    role="menuitem"
+                    onClick={manejarCerrarSesion}
+                  >
+                    Cerrar sesión
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </header>

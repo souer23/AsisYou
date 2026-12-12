@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { sendMessage } from '../services/api'
 import './ChatWidget.css'
+import Asisyou from '../assets/AsisYou.png';
 
 const welcomeMessage = {
   id: 'welcome',
@@ -69,16 +70,20 @@ function ChatWidget({ nombreEstudiante }) {
     <>
       {!isOpen && (
         <button className="chat-launcher" type="button" onClick={() => setIsOpen(true)} aria-label="Abrir chat de AsisYou">
-          <span className="launcher-sparkle">✦</span>
+          <span className="launcher-sparkle">
+            <img src={Asisyou} alt="AsisYou" className="launcher-avatar" />
+          </span>
           <span className="launcher-label">¿Necesitas ayuda?</span>
-          <span className="launcher-icon">☏</span>
+
         </button>
       )}
 
       {isOpen && (
         <section className={`chat-window ${isExpanded ? 'chat-window--expanded' : ''}`} aria-label="Asistente AsisYou">
           <header className="chat-header">
-            <div className="chat-brand-icon">✦</div>
+            <div className="chat-brand-icon">
+              <img src={Asisyou} alt="AsisYou" className="launcher-avatar" />
+            </div>
             <div className="chat-header-copy"><strong>AsisYou</strong><span><i /> Asistente académico</span></div>
             <div className="chat-header-actions">
               <button type="button" onClick={() => setIsExpanded((expanded) => !expanded)} aria-label={isExpanded ? 'Reducir chat' : 'Ampliar chat'} title={isExpanded ? 'Reducir' : 'Ampliar'}>{isExpanded ? '⤢' : '⛶'}</button>
@@ -86,13 +91,13 @@ function ChatWidget({ nombreEstudiante }) {
             </div>
           </header>
 
-          <div className="chat-context"><span>✦</span> Tu compañero para la vida universitaria</div>
+          <div className="chat-context"><span></span> Tu compañero para la vida universitaria</div>
 
           <div className="chat-messages" aria-live="polite">
             <div className="chat-day-label">HOY</div>
             {messages.map((item) => (
               <div className={`message-row message-row--${item.role}`} key={item.id}>
-                {item.role === 'assistant' && <span className="message-avatar">✦</span>}
+                {item.role === 'assistant' }
                 <div className="message-bubble">
                   <p>
                     {item.id === 'welcome' && nombreEstudiante
@@ -105,7 +110,7 @@ function ChatWidget({ nombreEstudiante }) {
             ))}
             {isLoading && (
               <div className="message-row message-row--assistant">
-                <span className="message-avatar">✦</span>
+                <span className="message-avatar">🤖</span>
                 <div className="message-bubble typing-bubble"><span /><span /><span /><small>AsisYou está pensando…</small></div>
               </div>
             )}
