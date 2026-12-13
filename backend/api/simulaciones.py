@@ -20,8 +20,9 @@ def formato_nota(valor):
     ).replace(".", ",")
 
 
-def responder_simulacion(estudiante, mensaje):
-    datos = interpretar_simulacion(mensaje)
+def responder_simulacion(estudiante, mensaje, datos=None):
+    if datos is None:
+        datos = interpretar_simulacion(mensaje)
 
     if not isinstance(datos, dict):
         return "No pude interpretar la simulación. Intenta nuevamente."

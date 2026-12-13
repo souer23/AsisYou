@@ -7,3 +7,4 @@ python-dotenv==1.2.4
 sqlparse==0.6.0
 tzdata==2026.5
 RapidFuzz==3.14.3
+pypdf==5.9.0

@@ -5,6 +5,7 @@ from .enrutador import interpretar_directo, ALCANCES_GENERALES
 from .identificacion import normalizar_texto, resolver_asignatura, etiqueta
 from .respuestas import saludar, fuera_de_alcance
 from .detalles import detectar_detalle, DETALLES
+from .privacidad import consulta_ajena, MENSAJE_PRIVACIDAD
 
 OPERACIONES = {'NOTAS', 'PROMEDIO', 'ASISTENCIA', 'EVALUACIONES'}
 AFIRMACIONES = {'si', 'si ese', 'si esa', 'si correcto', 'correcto', 'exacto', 'asi es', 'si por favor'}
@@ -107,6 +108,8 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
 
     if texto in {'nueva conversacion', 'reiniciar conversacion', 'borrar contexto'}:
         return 'Listo, podemos empezar una nueva consulta. ¿En qué te ayudo?', {}
+    if consulta_ajena(mensaje):
+        return MENSAJE_PRIVACIDAD, {}
     datos = _directa(texto, anterior)
     if datos and datos['intencion'] == 'SALUDO':
         return saludar(nombre), contexto
@@ -174,6 +177,8 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
     detalle_actual = detectar_detalle(mensaje, intencion) or datos.get('detalle')
     if not detalle_actual and re.fullmatch(r'y (?:en|de) .+', texto) and intencion == contexto.get('intencion'):
         detalle_actual = contexto.get('detalle')
+    if intencion == 'PRIVACIDAD':
+        return MENSAJE_PRIVACIDAD, {}
     if intencion == 'SIMULACION':
         # La simulación previa conserva su contrato; su memoria se integra en otra etapa.
         return simular(estudiante, mensaje), {}

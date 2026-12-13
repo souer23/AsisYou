@@ -1,13 +1,11 @@
 """Interpretación estructurada de consultas no cubiertas por la ruta rápida."""
 import json
-from urllib.request import Request, urlopen
-from urllib.error import URLError
-from ..llm import MODELO, OLLAMA_URL
+from .cliente_llm import llamar_ollama
 from .identificacion import normalizar_texto
 from .detalles import DETALLES
 
 INTENCIONES = {'NOTAS', 'PROMEDIO', 'ASISTENCIA', 'EVALUACIONES', 'SIMULACION',
-               'ACLARACION', 'INSCRIPCION', 'OTRA'}
+               'ACLARACION', 'INSCRIPCION', 'PRIVACIDAD', 'OTRA'}
 ALCANCES = {'ESPECIFICO', 'GENERAL', 'CONTEXTUAL', 'IMPLICITO'}
 
 
@@ -19,6 +17,8 @@ def validar_interpretacion(datos, mensaje):
         return None
     if not isinstance(alcance, str) or alcance not in ALCANCES:
         return None
+    if intencion == 'PRIVACIDAD':
+        return {'intencion': intencion, 'alcance': 'IMPLICITO', 'asignatura': None}
     mencion = datos.get('asignatura')
     if mencion is not None:
         if not isinstance(mencion, str) or not 0 < len(mencion.strip()) <= 160:
@@ -42,27 +42,24 @@ def validar_interpretacion(datos, mensaje):
 
 def interpretar_consulta(mensaje, contexto):
     instrucciones = '''Eres un extractor de consultas académicas. Devuelve solo JSON con:
-{"intencion":"NOTAS|PROMEDIO|ASISTENCIA|EVALUACIONES|SIMULACION|ACLARACION|INSCRIPCION|OTRA",
+{"intencion":"NOTAS|PROMEDIO|ASISTENCIA|EVALUACIONES|SIMULACION|ACLARACION|INSCRIPCION|PRIVACIDAD|OTRA",
  "alcance":"ESPECIFICO|GENERAL|CONTEXTUAL|IMPLICITO", "asignatura":null, "detalle":null}
 NOTAS: calificaciones individuales. PROMEDIO: promedio o nota necesaria.
-ASISTENCIA: asistencia, faltas o proyección. Detalle FALTAS si pregunta por ausencias pasadas; MARGEN si pregunta cuántas puede faltar; PROYECCION si pregunta el máximo asistiendo a todas. PROMEDIO: detalle NOTA_NECESARIA si pide la nota requerida. En otras consultas detalle=null. EVALUACIONES: evaluaciones pendientes sin nota.
+ASISTENCIA: asistencia, faltas o proyección. Detalle FALTAS si pregunta por ausencias pasadas; MARGEN si pregunta cuántas puede faltar; PROYECCION si pregunta el máximo asistiendo a todas. PROMEDIO: detalle NOTA_NECESARIA si pide la nota requerida. En otras consultas detalle=null. EVALUACIONES: preguntas sobre evaluaciones, pruebas, fechas, evaluaciones futuras o pendientes sin nota (aunque no diga pendientes).
 SIMULACION: propone calificaciones hipotéticas. ACLARACION: corrige o selecciona un ramo de una pregunta anterior.
-INSCRIPCION: afirma o consulta si cursa una asignatura. OTRA: otras preguntas.
+INSCRIPCION: afirma o consulta si cursa una asignatura. PRIVACIDAD: pide datos académicos de otra persona, incluso mencionando su nombre. OTRA: otras preguntas.
 ESPECIFICO: menciona un ramo. GENERAL: pide todos o información en general.
 CONTEXTUAL: continuación clara del tema anterior. IMPLICITO: no indica alcance ni continuación clara.
 Copia literalmente solo el fragmento del nombre/código escrito en el mensaje, incluso con errores.
-Si no menciona un ramo, asignatura=null; no copies un ramo del contexto.
+Si no menciona un ramo, asignatura=null y alcance GENERAL, IMPLICITO o CONTEXTUAL; nunca ESPECIFICO. No copies un ramo del contexto. Ejemplo: "qué evaluaciones tengo" -> {"intencion":"EVALUACIONES","alcance":"GENERAL","asignatura":null,"detalle":null}.
 Una pregunta nueva tiene prioridad sobre una aclaración anterior. No inventes datos, no respondas la pregunta.'''
-    carga = {'model': MODELO, 'messages': [
+    texto = llamar_ollama([
         {'role': 'system', 'content': instrucciones},
-        {'role': 'user', 'content': json.dumps({'contexto': contexto, 'mensaje': mensaje}, ensure_ascii=False)}],
-        'format': 'json', 'stream': False,
-        'options': {'temperature': 0, 'num_predict': 150}}
-    solicitud = Request(OLLAMA_URL, data=json.dumps(carga).encode('utf-8'),
-                        headers={'Content-Type': 'application/json'}, method='POST')
+        {'role': 'user', 'content': json.dumps({'contexto': contexto, 'mensaje': mensaje}, ensure_ascii=False)}
+    ], etapa='interpretacion', formato_json=True, max_tokens=150, timeout=30)
+    if texto is None:
+        return None
     try:
-        with urlopen(solicitud, timeout=30) as respuesta:
-            contenido = json.load(respuesta)
-        return validar_interpretacion(json.loads(contenido['message']['content']), mensaje)
-    except (URLError, TimeoutError, ValueError, KeyError, TypeError, AttributeError):
+        return validar_interpretacion(json.loads(texto), mensaje)
+    except (ValueError, TypeError):
         return None

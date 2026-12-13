@@ -24,7 +24,7 @@ class InterpretacionTests(unittest.TestCase):
     def test_general_con_mencion(self):
         self.assertIsNone(validar_interpretacion({'intencion': 'NOTAS', 'alcance': 'GENERAL', 'asignatura': 'Inglés'}, 'Mis notas en Inglés'))
 
-    @patch('api.asistente.interpretacion.urlopen')
+    @patch('api.asistente.cliente_llm.urlopen')
     def test_llamada_json(self, abrir):
         datos = {'intencion': 'PROMEDIO', 'alcance': 'CONTEXTUAL', 'asignatura': None}
         respuesta = MagicMock()
@@ -36,11 +36,11 @@ class InterpretacionTests(unittest.TestCase):
         self.assertEqual(carga['format'], 'json')
         self.assertEqual(abrir.call_count, 1)
 
-    @patch('api.asistente.interpretacion.urlopen', side_effect=URLError('No disponible'))
+    @patch('api.asistente.cliente_llm.urlopen', side_effect=URLError('No disponible'))
     def test_ollama_no_disponible(self, _):
         self.assertIsNone(interpretar_consulta('Consulta compleja', {}))
 
-    @patch('api.asistente.interpretacion.urlopen')
+    @patch('api.asistente.cliente_llm.urlopen')
     def test_json_invalido(self, abrir):
         respuesta = MagicMock()
         respuesta.read.return_value = json.dumps({'message': {'content': 'no es JSON'}})
