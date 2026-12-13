@@ -1,4 +1,6 @@
 """Coordina el chat y persiste el contexto en la sesión autenticada."""
+import re
+from .identificacion import normalizar_texto
 from ..models import Inscripcion
 from ..simulaciones import responder_simulacion
 from ..llm import interpretar_simulacion, responder_reglamento
@@ -35,7 +37,11 @@ def responder_chat(estudiante, mensaje, sesion=None, *, incluir_fuentes=False):
         def envolver(funcion):
             def consulta(seleccion):
                 nonlocal ejecutada, nombres
-                respuesta = funcion(seleccion)
+                if funcion is consultar_evaluaciones:
+                    fechas = bool(re.search(r'\b(?:fecha|fechas|cuando|que dia)\b', normalizar_texto(mensaje)))
+                    respuesta = funcion(seleccion, incluir_fechas_pasadas=fechas)
+                else:
+                    respuesta = funcion(seleccion)
                 ejecutada = True
                 nombres = [i.seccion.asignatura.nombre for i in seleccion]
                 return respuesta

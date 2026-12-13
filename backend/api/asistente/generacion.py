@@ -45,6 +45,9 @@ def _restricciones_semanticas(respuesta, hechos):
         return False
     if ('simulacion de ' in h or 'alcanzarias la nota minima' in h or 'no garantiza la aprobacion' in h) and re.search(r'\b(?:apruebas|aprobaras|aprobaste|estas aprobado|salvas el ramo)\b', r):
         return False
+    if re.search(r'\bpromedio actual es \d', h) and re.search(
+            r'\b(?:no (?:se puede|es posible|puedes|puedo|se puede aun) calcular|no (?:hay|tienes|existe) (?:un )?promedio)\b', r):
+        return False
     if 'no se exige un porcentaje minimo' in h and re.search(r'(?<!no )\bse exige un porcentaje minimo\b', r):
         return False
     if 'no puedes faltar' in h and re.search(r'(?<!no )\bpuedes faltar\b', r):
@@ -52,22 +55,27 @@ def _restricciones_semanticas(respuesta, hechos):
     return True
 
 
-def validar_respuesta(respuesta, hechos, asignaturas=()):
+def motivo_rechazo(respuesta, hechos, asignaturas=()):
+    """Código de diagnóstico, sin registrar preguntas ni datos académicos."""
     if not isinstance(respuesta, str) or not respuesta.strip() or len(respuesta) > 8000:
-        return False
+        return 'texto_invalido'
     if re.search(r'<[^>]+>|```', respuesta):
-        return False
-    # No permitir cifras nuevas u omitidas ni cambiar porcentajes por notas.
-    # Esto no demuestra equivalencia semántica: los casos funcionales siguen siendo obligatorios.
-    if _valores(NUMERO, respuesta) != _valores(NUMERO, hechos):
-        return False
-    if _valores(PORCENTAJE, respuesta) != _valores(PORCENTAJE, hechos):
-        return False
+        return 'formato_no_permitido'
     if Counter(FECHA.findall(respuesta)) != Counter(FECHA.findall(hechos)):
-        return False
+        return 'fechas'
+    if _valores(NUMERO, respuesta) != _valores(NUMERO, hechos):
+        return 'cifras'
+    if _valores(PORCENTAJE, respuesta) != _valores(PORCENTAJE, hechos):
+        return 'porcentajes'
     if not _restricciones_semanticas(respuesta, hechos):
-        return False
-    return all(_normalizar(nombre) in _normalizar(respuesta) for nombre in asignaturas)
+        return 'condiciones_academicas'
+    if not all(_normalizar(nombre) in _normalizar(respuesta) for nombre in asignaturas):
+        return 'asignaturas'
+    return None
+
+
+def validar_respuesta(respuesta, hechos, asignaturas=()):
+    return motivo_rechazo(respuesta, hechos, asignaturas) is None
 
 
 def generar_respuesta(pregunta, hechos, asignaturas=()):
@@ -90,6 +98,7 @@ def generar_respuesta(pregunta, hechos, asignaturas=()):
         'Mantén todas las cifras en dígitos, con signo de porcentaje cuando corresponda. '
         'Conserva los nombres completos de las asignaturas y la relación entre cada cifra y su significado. '
         'Contesta directamente la pregunta; si solo pide promedio, no expliques requisitos de aprobación. '
+        'El promedio actual se calcula con las notas registradas, aunque falten otras. No lo confundas con la nota final ni digas que no se puede calcular si el backend lo calculó. '
         'No confundas evaluaciones pendientes de calificación con evaluaciones no realizadas; no afirmes que no quedan pruebas por hacer. '
         'No garantices aprobación total si solo se conoce un requisito; nunca digas «sí, apruebas» en simulaciones. Distingue nota mínima final, promedio actual y promedio necesario en pendientes. '
         'Copia literalmente las frases de hechos que contienen la nota mínima final exigida, necesitas promediar al menos, '
@@ -97,7 +106,7 @@ def generar_respuesta(pregunta, hechos, asignaturas=()):
         'Puedes redactar naturalmente el resto, sin añadir conclusiones contradictorias. '
         'Si es una confirmación breve, explica el resultado del backend. '
         'Conserva las fechas exactas DD/MM/AAAA sin alterar dígitos ni separadores. Distingue clases realizadas de clases programadas restantes. '
-        'Usa texto plano, párrafos breves, sin Markdown ni saludos repetidos. Devuelve únicamente un JSON con la clave respuesta y su texto.'
+        'Usa texto plano y párrafos breves separados por saltos de línea, sin viñetas, guiones iniciales, Markdown ni saludos repetidos. Devuelve únicamente un JSON con la clave respuesta y su texto.'
     )
     texto = llamar_ollama([
         {'role': 'system', 'content': instrucciones},
@@ -111,8 +120,9 @@ def generar_respuesta(pregunta, hechos, asignaturas=()):
         respuesta = datos.get('respuesta') if isinstance(datos, dict) else None
     except ValueError:
         respuesta = None
-    if not validar_respuesta(respuesta, hechos_generables, asignaturas):
-        registrar_generacion('respaldo_validacion')
+    motivo = motivo_rechazo(respuesta, hechos_generables, asignaturas)
+    if motivo:
+        registrar_generacion('respaldo_validacion', motivo)
         return hechos
     registrar_generacion('generada')
-    return respuesta.strip() + sufijo
+    return re.sub(r'(?m)^\s*[-*•] +', '', respuesta.strip()) + sufijo

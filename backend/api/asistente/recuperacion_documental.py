@@ -6,7 +6,7 @@ from .identificacion import normalizar_texto
 
 STOP = set("de la el los las un una unos unas y o en por para con sin del al que como cual cuales cuanto cuantos cuanta cuantas es son hay se me mi mis tu tus sobre segun puede pueden puedo tengo tiene cuando donde quien quienquiera dime sabes quiero saber necesito hacer hago hacer debo podria podria cual queria buenas hola reglamento normativa documento universidad utm".split())
 GRUPOS = (
-    ('falta','ausencia','inasistencia','ausente','faltar'),
+    ('falta','ausencia','inasistencia','ausente','faltar','falto','falte','faltare','inasistir'),
     ('prueba','evaluacion','examen','control'),
     ('justificar','justificacion','justificada','justifico'),
     ('enfermedad','enfermo','medico','medica'),
@@ -26,12 +26,17 @@ def _raiz(p):
 ALIAS = {_raiz(p): grupo[0] for grupo in GRUPOS for p in grupo}
 
 def terminos(texto):
-    return {ALIAS.get(_raiz(p), _raiz(p)) for p in normalizar_texto(texto).split()
+    normalizado = normalizar_texto(texto)
+    normalizado = re.sub(r'\bno (?:puedo|pude|podre|podria|puede|podra) (?:asistir|rendir|ir|presentarme|presentarse)\b', 'inasistencia', normalizado)
+    return {ALIAS.get(_raiz(p), _raiz(p)) for p in normalizado.split()
             if len(p) >= 3 and p not in STOP and not p.isdigit()}
 
 
 def consulta_documental_explicita(mensaje):
     t = normalizar_texto(mensaje)
+    # Preguntas procedimentales sobre faltar a una evaluación, no la asistencia personal.
+    if re.search(r'\b(?:que pasa si|que hago si|que debo hacer si)\b', t) and re.search(r'\b(?:falto|falte|faltar|faltare|no (?:puedo|pude|podre|podria) (?:asistir|rendir|ir|presentarme))\b', t) and re.search(r'\b(?:prueba|evaluacion|examen|control)\b', t):
+        return True
     return bool(re.search(r'\b(?:segun (?:el|la) (?:reglamento|normativa)|que (?:dice|establece) (?:el|la) (?:reglamento|normativa)|como (?:justifico|justificar|solicito|solicitar|tramito|tramitar))\b', t))
 
 

@@ -36,10 +36,12 @@ def registrar_interpretacion(estado):
         registro['interpretacion_estado'] = estado
 
 
-def registrar_generacion(estado):
+def registrar_generacion(estado, motivo=None):
     registro = _metricas.get()
     if registro is not None:
         registro['generacion'] = estado
+        if motivo:
+            registro['motivo_validacion'] = motivo
 
 
 @contextmanager

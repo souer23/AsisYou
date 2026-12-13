@@ -11,6 +11,7 @@ from .recuperacion_documental import consulta_documental_explicita
 OPERACIONES = {'NOTAS', 'PROMEDIO', 'ASISTENCIA', 'EVALUACIONES'}
 AFIRMACIONES = {'si', 'si ese', 'si esa', 'si correcto', 'correcto', 'exacto', 'asi es', 'si por favor'}
 NEGACIONES = {'no', 'no ese', 'no esa', 'no es ese', 'no es esa'}
+REFERENCIAS = {'ese ramo', 'esa materia', 'esa asignatura', 'el ramo anterior', 'la materia anterior', 'la asignatura anterior', 'ese curso'}
 ORDINALES = {'primero': 0, 'primera': 0, 'segundo': 1, 'segunda': 1,
              'tercero': 2, 'tercera': 2, 'cuarto': 3, 'cuarta': 3, 'quinto': 4, 'quinta': 4}
 
@@ -30,6 +31,8 @@ def _directa(texto, anterior):
     directa = interpretar_directo(base)
     if directa:
         intencion, mencion = directa
+        if mencion in REFERENCIAS:
+            return _datos(intencion, 'CONTEXTUAL')
         if mencion is not None:
             return _datos(intencion, 'ESPECIFICO', mencion)
         general = (any(base.endswith(' ' + p) for p in ALCANCES_GENERALES)
@@ -39,6 +42,10 @@ def _directa(texto, anterior):
         ref = re.fullmatch(r'(?:en|de) (.+)', base)
         if ref:
             mencion = ref.group(1)
+            # En una continuación, separar una pregunta de estado del nombre del ramo.
+            mencion = re.sub(r' (?:como (?:ando|voy|estoy)|que tal (?:ando|voy|estoy))$', '', mencion)
+            if mencion in REFERENCIAS:
+                return _datos(anterior, 'CONTEXTUAL')
             return _datos(anterior, 'GENERAL' if mencion in ALCANCES_GENERALES else 'ESPECIFICO',
                           None if mencion in ALCANCES_GENERALES else mencion)
     return None
@@ -78,8 +85,6 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
             nuevo['detalle'] = detalle
         if len(seleccion) == 1 and contextual != 'GENERAL':
             nuevo['inscripcion_id'] = seleccion[0].pk
-        if contextual is True:
-            respuesta += '\n\nSi te referías a todos tus ramos, puedes pedirme la consulta en general.'
         return respuesta, nuevo
 
     def por_mencion(intencion, mencion, revision=False):
@@ -164,6 +169,12 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
             return por_mencion(anterior, texto)
 
     detalle_actual = None
+    # Una petición de confirmación vuelve a consultar el ramo autorizado.
+    if not p and ultima and anterior in OPERACIONES and texto in {
+            'seguro', 'segura', 'estas seguro', 'estas segura', 'de verdad', 'en serio', 'realmente', 'confirmame', 'puedes confirmarlo'}:
+        # Si preguntaba por margen de faltas, mostrar el cálculo completo que lo explica.
+        detalle_actual = None if anterior == 'ASISTENCIA' and contexto.get('detalle') == 'MARGEN' else contexto.get('detalle')
+        return ejecutar(anterior, [ultima])
     if datos is None and re.sub(r'^y ', '', texto).startswith(('si me saco ', 'si saco ', 'si obtengo ', 'si tengo un ', 'si tuviera ')):
         return simular(estudiante, mensaje), {}
 
@@ -179,7 +190,7 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
 
     intencion, alcance, mencion = datos['intencion'], datos['alcance'], datos['asignatura']
     detalle_actual = detectar_detalle(mensaje, intencion) or datos.get('detalle')
-    if not detalle_actual and re.fullmatch(r'y (?:en|de) .+', texto) and intencion == contexto.get('intencion'):
+    if not detalle_actual and re.fullmatch(r'y (?:en|de) .+', texto) and not re.search(r' (?:como|que tal) (?:ando|voy|estoy)$', texto) and intencion == contexto.get('intencion'):
         detalle_actual = contexto.get('detalle')
     if intencion == 'PRIVACIDAD':
         return MENSAJE_PRIVACIDAD, {}
@@ -202,6 +213,8 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
         return '¿Qué asignatura quieres verificar?', _pendiente('ELEGIR', 'INSCRIPCION')
     if intencion not in OPERACIONES:
         return fuera_de_alcance(), {}
+    if mencion is not None and normalizar_texto(mencion) in REFERENCIAS:
+        alcance, mencion = 'CONTEXTUAL', None
     if mencion is not None:
         return por_mencion(intencion, mencion)
     if alcance == 'GENERAL':

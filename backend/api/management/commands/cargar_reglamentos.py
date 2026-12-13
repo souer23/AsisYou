@@ -5,6 +5,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from pypdf import PdfReader
 from api.models import DocumentoInstitucional, FragmentoDocumento
+from api.asistente.fragmentacion_documental import fragmentar_texto
 
 
 def extraer_texto_pdf(ruta_pdf: Path) -> str:
@@ -15,27 +16,6 @@ def extraer_texto_pdf(ruta_pdf: Path) -> str:
         if texto:
             partes.append(f'[Página {i}]\n{texto}')
     return '\n\n'.join(partes)
-
-
-def fragmentar_texto(texto, tamano=600, solape=100):
-    if not 0 <= solape < tamano:
-        raise ValueError('El solape debe ser menor que el tamaño.')
-    texto = ' '.join(texto.split())
-    chunks, inicio = [], 0
-    while inicio < len(texto):
-        fin = min(inicio + tamano, len(texto))
-        if fin < len(texto):
-            corte = texto.rfind(' ', inicio, fin + 1)
-            if corte > inicio + solape:
-                fin = corte
-        chunks.append(texto[inicio:fin].strip())
-        if fin == len(texto):
-            break
-        nuevo = max(inicio + 1, fin - solape)
-        # Avanzar al límite de palabra sin crear un bucle si hay palabras largas.
-        limite = texto.find(' ', nuevo, fin)
-        inicio = limite + 1 if limite >= 0 else nuevo
-    return [c for c in chunks if c]
 
 
 def inferir_tipo_documento(nombre_archivo):

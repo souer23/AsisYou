@@ -62,6 +62,7 @@ INSCRIPCION: afirma o consulta si cursa una asignatura. PRIVACIDAD: pide datos a
 ESPECIFICO: menciona un ramo. GENERAL: pide todos o información en general.
 CONTEXTUAL: continuación clara del tema anterior. IMPLICITO: no indica alcance ni continuación clara.
 Copia literalmente solo el fragmento del nombre/código escrito en el mensaje, incluso con errores.
+Si dice esa materia, ese ramo, esa asignatura o el ramo anterior, usa alcance CONTEXTUAL y asignatura=null. Si solo pide cuánto promedio tiene o lleva, detalle=null, aunque antes haya preguntado por aprobación. Si pide cuánto necesita para pasar o aprobar, detalle=NOTA_NECESARIA. Si pregunta qué pasa si falta a una prueba por enfermedad, REGLAMENTO.
 Si no menciona un ramo, asignatura=null y alcance GENERAL, IMPLICITO o CONTEXTUAL; nunca ESPECIFICO. No copies un ramo del contexto. Ejemplo: "qué evaluaciones tengo" -> {"intencion":"EVALUACIONES","alcance":"GENERAL","asignatura":null,"detalle":null}.
 Distingue la persona de una asignatura: "qué notas tiene Tomás" es PRIVACIDAD; "qué notas tengo yo" es NOTAS GENERAL.
 "puedo faltar a otra clase" es ASISTENCIA MARGEN, IMPLICITO, asignatura=null.

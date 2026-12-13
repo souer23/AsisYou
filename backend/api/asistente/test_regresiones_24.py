@@ -43,8 +43,11 @@ class Regresiones(unittest.TestCase):
         self.assertIn('todas las evaluaciones configuradas tienen calificación',describir_evaluaciones('BDD',self.evs,{1:object(),2:object()},self.hoy,formato_porcentaje))
     def test_evaluaciones_futuras_pasadas(self):
         t=describir_evaluaciones('BDD',self.evs,{},self.hoy,formato_porcentaje)
-        self.assertIn('desde hoy: Examen',t)
-        self.assertIn('fecha pasada: Proyecto',t)
+        self.assertIn('Próximas según su fecha programada: Examen',t)
+        self.assertIn('Proyecto (30%)',t)
+        self.assertNotIn('23/10/2026',t)
+        self.assertIn('23/10/2026',describir_evaluaciones('BDD',self.evs,{},self.hoy,formato_porcentaje,incluir_fechas_pasadas=True))
+        self.assertNotIn('Con fecha pasada',t)
         self.assertIn('pendientes de calificación',t)
     def test_enrutamiento_evaluaciones(self):
         for q in ('que evaluaciones tengo','¿Me queda alguna evaluación por hacer?','qué pruebas me quedan'):

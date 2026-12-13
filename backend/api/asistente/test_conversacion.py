@@ -30,7 +30,7 @@ class ConversacionTests(unittest.TestCase):
         self.turno('¿Qué notas tengo en Bases de Datos?')
         r = self.turno('¿Cómo voy con la asistencia?')
         self.assertIn('ASISTENCIA: Bases de Datos', r)
-        self.assertIn('todos tus ramos', r)
+        self.assertNotIn('todos tus ramos', r)
         self.assertNotIn('Inglés Online', r)
 
     def test_general_prevalece(self):

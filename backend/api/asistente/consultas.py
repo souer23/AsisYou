@@ -80,6 +80,14 @@ def consultar_notas(inscripciones):
         texto += ('tienes las siguientes notas: ' + '; '.join(realizadas) + '.') if realizadas else 'aún no tienes notas registradas.'
         if pendientes:
             texto += ' Sin calificación registrada: ' + '; '.join(pendientes) + '.'
+        # El promedio parcial es válido aunque existan evaluaciones aún sin nota.
+        r = calcular_notas(ins)
+        if 'error' in r:
+            texto += f' No puedo calcular el promedio: {r["error"]}'
+        elif r['nota_final'] is not None:
+            texto += f' Tu nota final es {formato_nota(r["nota_final"])}.'
+        elif r['promedio_actual'] is not None:
+            texto += f' Tu promedio actual es {formato_nota(r["promedio_actual"])}.'
         textos.append(texto)
     return '\n\n'.join(textos) or 'No encontré asignaturas inscritas.'
 
