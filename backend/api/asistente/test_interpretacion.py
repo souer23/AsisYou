@@ -33,7 +33,8 @@ class InterpretacionTests(unittest.TestCase):
         self.assertEqual(interpretar_consulta('Y para aprobar', {'ultimo_ramo': 'Inglés'}), datos)
         carga = json.loads(abrir.call_args.args[0].data)
         self.assertFalse(carga['stream'])
-        self.assertEqual(carga['format'], 'json')
+        self.assertEqual(carga['format']['type'], 'object')
+        self.assertIn('ASISTENCIA', carga['format']['properties']['intencion']['enum'])
         self.assertEqual(abrir.call_count, 1)
 
     @patch('api.asistente.cliente_llm.urlopen', side_effect=URLError('No disponible'))

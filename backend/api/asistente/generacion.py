@@ -4,10 +4,12 @@ import os
 import re
 import unicodedata
 from decimal import Decimal
+from collections import Counter
 from .cliente_llm import llamar_ollama, registrar_generacion
 
 NUMERO = re.compile(r'\d+(?:[.,]\d+)?')
 PORCENTAJE = re.compile(r'(\d+(?:[.,]\d+)?)\s*%')
+FECHA = re.compile(r'(?<!\d)\d{2}/\d{2}/\d{4}(?!\d)')
 
 
 def _valores(patron, texto):
@@ -37,6 +39,10 @@ def _restricciones_semanticas(respuesta, hechos):
                 return False
     if ('necesitas promediar' in h or 'necesitas al menos' in h) and re.search(r'\b(?:no (?:es necesario|necesitas|hace falta|tienes que)|ya (?:aprobaste|estas aprobado))\b', r):
         return False
+    if 'pendientes de calificacion' in h and re.search(r'\b(?:no tienes evaluaciones por hacer|ya realizaste todas|no tienes evaluaciones pendientes|no te queda ninguna (?:prueba|evaluacion))\b', r):
+        return False
+    if 'no garantiza la aprobacion' in h and re.search(r'\b(?:para garantizar la aprobacion|garantizas la aprobacion|aprobaras el ramo)\b', r):
+        return False
     if ('simulacion de ' in h or 'alcanzarias la nota minima' in h or 'no garantiza la aprobacion' in h) and re.search(r'\b(?:apruebas|aprobaras|aprobaste|estas aprobado|salvas el ramo)\b', r):
         return False
     if 'no se exige un porcentaje minimo' in h and re.search(r'(?<!no )\bse exige un porcentaje minimo\b', r):
@@ -56,6 +62,8 @@ def validar_respuesta(respuesta, hechos, asignaturas=()):
     if _valores(NUMERO, respuesta) != _valores(NUMERO, hechos):
         return False
     if _valores(PORCENTAJE, respuesta) != _valores(PORCENTAJE, hechos):
+        return False
+    if Counter(FECHA.findall(respuesta)) != Counter(FECHA.findall(hechos)):
         return False
     if not _restricciones_semanticas(respuesta, hechos):
         return False
@@ -81,15 +89,15 @@ def generar_respuesta(pregunta, hechos, asignaturas=()):
         'No recalcules, no inventes ni cambies datos, nombres, porcentajes, fechas, notas, condiciones o negaciones. '
         'Mantén todas las cifras en dígitos, con signo de porcentaje cuando corresponda. '
         'Conserva los nombres completos de las asignaturas y la relación entre cada cifra y su significado. '
-        'No confundas una nota pendiente de registro con una evaluación no realizada. '
-        'No asegures aprobación total si solo se conoce un requisito; nunca digas «sí, apruebas» en simulaciones. '
-        'Distingue nota mínima final, promedio actual y promedio necesario en pendientes. '
+        'Contesta directamente la pregunta; si solo pide promedio, no expliques requisitos de aprobación. '
+        'No confundas evaluaciones pendientes de calificación con evaluaciones no realizadas; no afirmes que no quedan pruebas por hacer. '
+        'No garantices aprobación total si solo se conoce un requisito; nunca digas «sí, apruebas» en simulaciones. Distingue nota mínima final, promedio actual y promedio necesario en pendientes. '
         'Copia literalmente las frases de hechos que contienen la nota mínima final exigida, necesitas promediar al menos, '
         'el cumplimiento del requisito de calificaciones, la advertencia de no garantizar aprobación o no poder confirmar realización. '
         'Puedes redactar naturalmente el resto, sin añadir conclusiones contradictorias. '
         'Si es una confirmación breve, explica el resultado del backend. '
-        'Usa texto plano, párrafos breves, sin Markdown, sin saludar en cada turno. '
-        'Devuelve únicamente un JSON con la clave respuesta y su texto.'
+        'Conserva las fechas exactas DD/MM/AAAA sin alterar dígitos ni separadores. Distingue clases realizadas de clases programadas restantes. '
+        'Usa texto plano, párrafos breves, sin Markdown ni saludos repetidos. Devuelve únicamente un JSON con la clave respuesta y su texto.'
     )
     texto = llamar_ollama([
         {'role': 'system', 'content': instrucciones},

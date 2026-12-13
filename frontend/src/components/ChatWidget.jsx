@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { sendMessage } from '../services/api'
 import './ChatWidget.css'
-import Asisyou from '../assets/AsisYou.png';
+import Asisyou from '../assets/Asisyou.png';
 
 const welcomeMessage = {
   id: 'welcome',
   role: 'assistant',
-  content: 'Puedo ayudarte a consultar tus notas, revisar tu asistencia, conocer tus evaluaciones pendientes y simular calificaciones. ¿Qué te gustaría consultar?',
+  content: 'Puedo ayudarte a consultar tus notas, revisar tu asistencia, conocer tus evaluaciones pendientes, simular calificaciones y consultar reglamentos. ¿Qué te gustaría consultar?',
 }
 const suggestions = [
   '¿Qué promedio llevo?',
   '¿Cuánto llevo de asistencia?',
   '¿Qué evaluaciones tengo pendientes?',
+  '¿Cómo justifico una ausencia?',
 ]
 
 function ChatWidget({ nombreEstudiante }) {
@@ -47,14 +48,31 @@ function ChatWidget({ nombreEstudiante }) {
     setIsLoading(true)
 
     try {
-      const reply = await sendMessage(trimmedMessage)
+      const { reply, fuentes } = await sendMessage(trimmedMessage, { conFuentes: true })
       setMessages((current) => [...current, {
         id: `${Date.now()}-assistant`,
         role: 'assistant',
         content: reply,
+        fuentes,
       }])
     } catch (requestError) {
       setError(requestError.message || 'No pudimos conectar con AsisYou. Inténtalo nuevamente.')
+    } finally {
+      setIsLoading(false)
+      inputRef.current?.focus()
+    }
+  }
+
+  async function reiniciarChat() {
+    if (isLoading) return
+    setError('')
+    setIsLoading(true)
+    try {
+      await sendMessage('Nueva conversación')
+      setMessages([welcomeMessage])
+      setMessage('')
+    } catch (requestError) {
+      setError(requestError.message || 'No se pudo reiniciar el chat.')
     } finally {
       setIsLoading(false)
       inputRef.current?.focus()
@@ -74,7 +92,6 @@ function ChatWidget({ nombreEstudiante }) {
             <img src={Asisyou} alt="AsisYou" className="launcher-avatar" />
           </span>
           <span className="launcher-label">¿Necesitas ayuda?</span>
-
         </button>
       )}
 
@@ -86,6 +103,7 @@ function ChatWidget({ nombreEstudiante }) {
             </div>
             <div className="chat-header-copy"><strong>AsisYou</strong><span><i /> Asistente académico</span></div>
             <div className="chat-header-actions">
+              <button type="button" onClick={reiniciarChat} disabled={isLoading} aria-label="Nueva conversación" title="Nueva conversación">↻</button>
               <button type="button" onClick={() => setIsExpanded((expanded) => !expanded)} aria-label={isExpanded ? 'Reducir chat' : 'Ampliar chat'} title={isExpanded ? 'Reducir' : 'Ampliar'}>{isExpanded ? '⤢' : '⛶'}</button>
               <button type="button" onClick={() => setIsOpen(false)} aria-label="Cerrar chat" title="Cerrar">×</button>
             </div>
@@ -97,13 +115,20 @@ function ChatWidget({ nombreEstudiante }) {
             <div className="chat-day-label">HOY</div>
             {messages.map((item) => (
               <div className={`message-row message-row--${item.role}`} key={item.id}>
-                {item.role === 'assistant' }
                 <div className="message-bubble">
                   <p>
                     {item.id === 'welcome' && nombreEstudiante
                       ? `¡Hola, ${nombreEstudiante}! ${item.content}`
                       : item.content}
                   </p>
+                  {item.fuentes?.length > 0 && (
+                    <details style={{ marginTop: 8, fontSize: 11, overflowWrap: 'anywhere' }}>
+                      <summary>Fuentes indicadas por AsisYou ({item.fuentes.length})</summary>
+                      <ul style={{ paddingLeft: 18, margin: '6px 0' }}>
+                        {item.fuentes.map((fuente, i) => <li key={`${fuente.documento}-${fuente.fragmento}-${i}`}>{fuente.documento} · Fragmento {fuente.fragmento}</li>)}
+                      </ul>
+                    </details>
+                  )}
                   <span className="message-time">{item.role === 'assistant' ? 'AsisYou' : 'Tú'}</span>
                 </div>
               </div>
@@ -114,7 +139,7 @@ function ChatWidget({ nombreEstudiante }) {
                 <div className="message-bubble typing-bubble"><span /><span /><span /><small>AsisYou está pensando…</small></div>
               </div>
             )}
-            {error && <div className="chat-error" role="alert"><strong>No se pudo enviar el mensaje.</strong><span>{error}</span><button type="button" onClick={() => setError('')}>Cerrar</button></div>}
+            {error && <div className="chat-error" role="alert"><strong>No se pudo completar la solicitud.</strong><span>{error}</span><button type="button" onClick={() => setError('')}>Cerrar</button></div>}
             <div ref={messagesEndRef} />
           </div>
 

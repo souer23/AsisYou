@@ -87,7 +87,7 @@ class IdentificacionTests(unittest.TestCase):
                 self.assertEqual(interpretar_directo(q), expected)
 
     def test_no_ruta_directa(self):
-        for q in ('¿Y qué nota necesito?', '¿Quién ganó el mundial?', 'Si me saco un 7 en el proyecto, ¿apruebo?', '¿Qué evaluaciones tengo pronto?', '¿Puedo faltar a otra clase?'):
+        for q in ('¿Y qué nota necesito?', '¿Quién ganó el mundial?', 'Si me saco un 7 en el proyecto, ¿apruebo?', '¿Qué evaluaciones tengo pronto?'):
             with self.subTest(q=q):
                 self.assertIsNone(interpretar_directo(q))
 

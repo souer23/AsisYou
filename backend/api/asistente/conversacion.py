@@ -6,6 +6,7 @@ from .identificacion import normalizar_texto, resolver_asignatura, etiqueta
 from .respuestas import saludar, fuera_de_alcance
 from .detalles import detectar_detalle, DETALLES
 from .privacidad import consulta_ajena, MENSAJE_PRIVACIDAD
+from .recuperacion_documental import consulta_documental_explicita
 
 OPERACIONES = {'NOTAS', 'PROMEDIO', 'ASISTENCIA', 'EVALUACIONES'}
 AFIRMACIONES = {'si', 'si ese', 'si esa', 'si correcto', 'correcto', 'exacto', 'asi es', 'si por favor'}
@@ -53,7 +54,7 @@ def _etiquetas(opciones):
     return [etiqueta(i) if nombres[normalizar_texto(_nombre(i))] > 1 else _nombre(i) for i in opciones]
 
 
-def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpretar, simular, operaciones_detalle=None):
+def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpretar, simular, operaciones_detalle=None, consultar_documento=None):
     """Devuelve (respuesta, nuevo contexto). Las inscripciones ya están autorizadas."""
     texto = normalizar_texto(mensaje)
     nombre = estudiante.usuario.first_name
@@ -106,10 +107,12 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
                          'Puedes indicarme otro ramo o revisar tus asignaturas en el portal.')
         return respuesta, pendiente('NO_ENCONTRADA')
 
-    if texto in {'nueva conversacion', 'reiniciar conversacion', 'borrar contexto'}:
+    if texto in {'nueva conversacion', 'reiniciar conversacion', 'borrar contexto'} or re.fullmatch(r'(?:podemos|podriamos|quiero|puedo) (?:hacer|iniciar|empezar|tener) (?:una )?nueva conversacion', texto):
         return 'Listo, podemos empezar una nueva consulta. ¿En qué te ayudo?', {}
     if consulta_ajena(mensaje):
         return MENSAJE_PRIVACIDAD, {}
+    if consultar_documento and consulta_documental_explicita(mensaje):
+        return consultar_documento(mensaje), {'intencion': 'REGLAMENTO'}
     datos = _directa(texto, anterior)
     if datos and datos['intencion'] == 'SALUDO':
         return saludar(nombre), contexto
@@ -161,12 +164,13 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
             return por_mencion(anterior, texto)
 
     detalle_actual = None
-    if datos is None and texto.startswith(('si me saco ', 'si saco ', 'si obtengo ', 'si tengo un ', 'si tuviera ')):
+    if datos is None and re.sub(r'^y ', '', texto).startswith(('si me saco ', 'si saco ', 'si obtengo ', 'si tengo un ', 'si tuviera ')):
         return simular(estudiante, mensaje), {}
 
     if datos is None:
         resumen = {'ultima_intencion': contexto.get('intencion'),
                    'ultimo_ramo': _nombre(ultima) if ultima else None,
+                   'ultimo_detalle': contexto.get('detalle'),
                    'aclaracion': {'tipo': p.get('tipo'), 'intencion': p.get('intencion'),
                                   'mencion': p.get('mencion')} if p else None}
         datos = interpretar(mensaje, resumen)
@@ -179,6 +183,8 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
         detalle_actual = contexto.get('detalle')
     if intencion == 'PRIVACIDAD':
         return MENSAJE_PRIVACIDAD, {}
+    if intencion == 'REGLAMENTO' and consultar_documento:
+        return consultar_documento(mensaje), {'intencion': 'REGLAMENTO'}
     if intencion == 'SIMULACION':
         # La simulación previa conserva su contrato; su memoria se integra en otra etapa.
         return simular(estudiante, mensaje), {}

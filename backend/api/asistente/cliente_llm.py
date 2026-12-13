@@ -30,6 +30,12 @@ def _timeout(valor):
         return valor
 
 
+def registrar_interpretacion(estado):
+    registro = _metricas.get()
+    if registro is not None:
+        registro['interpretacion_estado'] = estado
+
+
 def registrar_generacion(estado):
     registro = _metricas.get()
     if registro is not None:
@@ -60,7 +66,7 @@ def llamar_ollama(mensajes, *, etapa, formato_json=False, temperatura=0.0,
              'keep_alive': KEEP_ALIVE,
              'options': {'temperature': temperatura, 'num_predict': max_tokens}}
     if formato_json:
-        carga['format'] = 'json'
+        carga['format'] = formato_json if isinstance(formato_json, dict) else 'json'
     solicitud = Request(OLLAMA_URL, data=json.dumps(carga).encode('utf-8'),
                         headers={'Content-Type': 'application/json'}, method='POST')
     inicio = perf_counter()

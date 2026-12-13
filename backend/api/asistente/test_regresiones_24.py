@@ -20,16 +20,16 @@ class Regresiones(unittest.TestCase):
         self.evs = [NS(id=1,nombre='Proyecto',fecha=date(2026,10,23),ponderacion=Decimal(30)),NS(id=2,nombre='Examen',fecha=date(2026,12,15),ponderacion=Decimal(20))]
         self.d = {'asignatura':None,'notas':[{'evaluacion':'Proyecto','nota':'5'},{'evaluacion':'Examen','nota':'4'}]}
     def test_promedio_explicita_minimo(self):
-        t = describir_promedio('Bases de Datos',self.r)
+        t = describir_promedio('Bases de Datos',self.r,True)
         self.assertIn('nota mínima final exigida es 4,0',t)
         self.assertIn('promediar al menos 3,4',t)
         self.assertTrue(validar_respuesta(t,t,['Bases de Datos']))
     def test_minimo_intercambiado(self):
-        t = describir_promedio('Bases de Datos',self.r)
+        t = describir_promedio('Bases de Datos',self.r,True)
         malo = t.replace('exigida es 4,0','exigida es 3,4').replace('al menos 3,4','al menos 4,0')
         self.assertFalse(validar_respuesta(malo,t,['Bases de Datos']))
     def test_contradiccion_sin_cifras_nuevas(self):
-        t = describir_promedio('Bases de Datos',self.r)
+        t = describir_promedio('Bases de Datos',self.r,True)
         self.assertFalse(validar_respuesta(t+' No es necesario alcanzar ese promedio.',t))
     def test_simulacion_no_aprobacion_absoluta(self):
         t = 'Simulación de Bases de Datos. Alcanzarías la nota mínima con un 4,6.'
@@ -43,9 +43,9 @@ class Regresiones(unittest.TestCase):
         self.assertIn('todas las evaluaciones configuradas tienen calificación',describir_evaluaciones('BDD',self.evs,{1:object(),2:object()},self.hoy,formato_porcentaje))
     def test_evaluaciones_futuras_pasadas(self):
         t=describir_evaluaciones('BDD',self.evs,{},self.hoy,formato_porcentaje)
-        self.assertIn('desde hoy sin nota: Examen',t)
-        self.assertIn('fecha pasada sin calificación registrada: Proyecto',t)
-        self.assertIn('No puedo confirmar si se realizaron',t)
+        self.assertIn('desde hoy: Examen',t)
+        self.assertIn('fecha pasada: Proyecto',t)
+        self.assertIn('pendientes de calificación',t)
     def test_enrutamiento_evaluaciones(self):
         for q in ('que evaluaciones tengo','¿Me queda alguna evaluación por hacer?','qué pruebas me quedan'):
             self.assertEqual(interpretar_directo(q),('EVALUACIONES',None))

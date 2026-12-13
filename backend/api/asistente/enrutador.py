@@ -3,10 +3,10 @@ import re
 from .identificacion import normalizar_texto
 
 PATRONES = (
-    ('NOTAS', r'(?:que notas tengo|cuales son mis notas|muestrame (?:todas )?mis notas|dime mis notas|todas mis notas|mis notas|notas)'),
-    ('PROMEDIO', r'(?:que promedio (?:tengo|llevo)|cual es mi promedio|dime mi promedio|que nota necesito(?: para aprobar)?|promedio)'),
-    ('ASISTENCIA', r'(?:cuanto llevo de asistencia|cual es mi asistencia|que porcentaje de asistencia tengo|como voy (?:de asistencia|con (?:la|mi) asistencia)|mi asistencia|asistencia|cuantas faltas tengo|cuantas veces falte|cuantas inasistencias tengo|cuantas clases puedo faltar|puedo faltar(?: a alguna clase)?|con cuanto terminaria si (?:asisto|voy) a todas)'),
-    ('EVALUACIONES', r'(?:que evaluaciones tengo(?: pendientes)?|que evaluaciones me quedan|me queda alguna evaluacion(?: por hacer)?|me quedan evaluaciones(?: por hacer)?|que pruebas me quedan|cuales son mis evaluaciones pendientes|muestrame mis evaluaciones pendientes|evaluaciones pendientes)'),
+    ('NOTAS', r'(?:que notas tengo(?: yo)?|cuales son mis notas|muestrame (?:todas )?mis notas|dime mis notas|todas mis notas|mis notas|notas)'),
+    ('PROMEDIO', r'(?:que promedio (?:tengo|llevo)|cual es mi promedio|dime mi promedio|que nota necesito(?: para aprobar)?|que promedio necesito(?: para aprobar)?|promedio)'),
+    ('ASISTENCIA', r'(?:cuanto llevo de asistencia|cual es mi asistencia|que porcentaje de asistencia tengo|como voy (?:de asistencia|con (?:la|mi) asistencia)|mi asistencia|asistencia|cuantas faltas tengo|cuantas veces falte|cuantas inasistencias tengo|cuantas clases puedo faltar|puedo faltar(?: (?:a )?(?:otra|una|alguna) clase| (?:una vez|de nuevo|mas))?|con cuanto terminaria si (?:asisto|voy) a todas)'),
+    ('EVALUACIONES', r'(?:que evaluaciones tengo(?: pendientes)?|tengo alguna evaluacion pendiente|tengo evaluaciones pendientes|que evaluaciones me quedan|me queda alguna (?:evaluacion|prueba)(?: por hacer| pendiente)?|me quedan evaluaciones(?: por hacer)?|que pruebas me quedan|cuales son mis evaluaciones pendientes|muestrame mis evaluaciones pendientes|evaluaciones pendientes)'),
 )
 SALUDOS = {'hola', 'buenas', 'buenos dias', 'buenas tardes', 'buenas noches', 'hola como estas', 'hola buenas', 'hola buenos dias'}
 AGRADECIMIENTOS = {'gracias', 'muchas gracias', 'te agradezco', 'gracias por la ayuda', 'muchas gracias por la ayuda'}

@@ -45,14 +45,16 @@ def consultar_asistencia(inscripciones):
         if actual is None:
             texto = f'En {nombre} todavía no hay clases realizadas.'
         else:
-            texto = (f'En {nombre} llevas un {formato_porcentaje(actual)}% de asistencia '
-                     f'({r["clases_presentes"]} de {r["clases_realizadas"]} clases).')
-        texto += f' Te quedan {restantes} clases y el mínimo exigido es {formato_porcentaje(r["asistencia_minima"])}%.'
+            texto = (f'En {nombre} has asistido a {r["clases_presentes"]} de las '
+                     f'{r["clases_realizadas"]} clases realizadas. Tu asistencia actual es {formato_porcentaje(actual)}%.')
+        texto += f' Todavía quedan {restantes} clases programadas y el mínimo exigido es {formato_porcentaje(r["asistencia_minima"])}%.'
         if restantes and maximo is not None:
-            texto += f' Si asistes a todas, alcanzarías un {formato_porcentaje(maximo)}%.'
+            texto += f' Si asistes a todas las clases restantes, alcanzarías un {formato_porcentaje(maximo)}%.'
         if r['alcanzable']:
             if necesarias == 0:
                 texto += ' Ya tienes suficientes asistencias para cumplir el mínimo al finalizar las clases programadas.'
+            elif necesarias == restantes:
+                texto += ' Necesitas asistir a todas las clases restantes para cumplir el requisito.'
             else:
                 texto += f' Debes asistir al menos a {necesarias} de las {restantes} clases restantes para cumplir el requisito.'
         else:

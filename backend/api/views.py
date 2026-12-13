@@ -34,9 +34,7 @@ def chat(request):
             status=404,
         )
 
-    return Response({
-        "reply": responder_chat(estudiante, mensaje, request.session)
-    })
+    return Response(responder_chat(estudiante, mensaje, request.session, incluir_fuentes=True))
 
 
 @api_view(["GET"])

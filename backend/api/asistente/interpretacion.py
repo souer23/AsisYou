@@ -1,12 +1,23 @@
 """Interpretación estructurada de consultas no cubiertas por la ruta rápida."""
 import json
-from .cliente_llm import llamar_ollama
+from .cliente_llm import llamar_ollama, registrar_interpretacion
 from .identificacion import normalizar_texto
 from .detalles import DETALLES
 
 INTENCIONES = {'NOTAS', 'PROMEDIO', 'ASISTENCIA', 'EVALUACIONES', 'SIMULACION',
-               'ACLARACION', 'INSCRIPCION', 'PRIVACIDAD', 'OTRA'}
+               'ACLARACION', 'INSCRIPCION', 'PRIVACIDAD', 'REGLAMENTO', 'OTRA'}
 ALCANCES = {'ESPECIFICO', 'GENERAL', 'CONTEXTUAL', 'IMPLICITO'}
+ESQUEMA = {
+    'type': 'object',
+    'properties': {
+        'intencion': {'type': 'string', 'enum': sorted(INTENCIONES)},
+        'alcance': {'type': 'string', 'enum': sorted(ALCANCES)},
+        'asignatura': {'type': ['string', 'null']},
+        'detalle': {'type': ['string', 'null'], 'enum': [None, 'NOTA_NECESARIA', 'FALTAS', 'MARGEN', 'PROYECCION']},
+    },
+    'required': ['intencion', 'alcance', 'asignatura', 'detalle'],
+    'additionalProperties': False,
+}
 
 
 def validar_interpretacion(datos, mensaje):
@@ -17,7 +28,7 @@ def validar_interpretacion(datos, mensaje):
         return None
     if not isinstance(alcance, str) or alcance not in ALCANCES:
         return None
-    if intencion == 'PRIVACIDAD':
+    if intencion in {'PRIVACIDAD', 'REGLAMENTO'}:
         return {'intencion': intencion, 'alcance': 'IMPLICITO', 'asignatura': None}
     mencion = datos.get('asignatura')
     if mencion is not None:
@@ -42,24 +53,33 @@ def validar_interpretacion(datos, mensaje):
 
 def interpretar_consulta(mensaje, contexto):
     instrucciones = '''Eres un extractor de consultas académicas. Devuelve solo JSON con:
-{"intencion":"NOTAS|PROMEDIO|ASISTENCIA|EVALUACIONES|SIMULACION|ACLARACION|INSCRIPCION|PRIVACIDAD|OTRA",
+{"intencion":"NOTAS|PROMEDIO|ASISTENCIA|EVALUACIONES|SIMULACION|ACLARACION|INSCRIPCION|PRIVACIDAD|REGLAMENTO|OTRA",
  "alcance":"ESPECIFICO|GENERAL|CONTEXTUAL|IMPLICITO", "asignatura":null, "detalle":null}
 NOTAS: calificaciones individuales. PROMEDIO: promedio o nota necesaria.
 ASISTENCIA: asistencia, faltas o proyección. Detalle FALTAS si pregunta por ausencias pasadas; MARGEN si pregunta cuántas puede faltar; PROYECCION si pregunta el máximo asistiendo a todas. PROMEDIO: detalle NOTA_NECESARIA si pide la nota requerida. En otras consultas detalle=null. EVALUACIONES: preguntas sobre evaluaciones, pruebas, fechas, evaluaciones futuras o pendientes sin nota (aunque no diga pendientes).
 SIMULACION: propone calificaciones hipotéticas. ACLARACION: corrige o selecciona un ramo de una pregunta anterior.
-INSCRIPCION: afirma o consulta si cursa una asignatura. PRIVACIDAD: pide datos académicos de otra persona, incluso mencionando su nombre. OTRA: otras preguntas.
+INSCRIPCION: afirma o consulta si cursa una asignatura. PRIVACIDAD: pide datos académicos de otra persona, incluso mencionando su nombre. REGLAMENTO: normas, procedimientos, plazos, cómo justificar una falta, trámites y solicitudes institucionales; no confundir con datos personales de asistencia o notas. Para REGLAMENTO asignatura=null y alcance GENERAL. OTRA: otras preguntas.
 ESPECIFICO: menciona un ramo. GENERAL: pide todos o información en general.
 CONTEXTUAL: continuación clara del tema anterior. IMPLICITO: no indica alcance ni continuación clara.
 Copia literalmente solo el fragmento del nombre/código escrito en el mensaje, incluso con errores.
 Si no menciona un ramo, asignatura=null y alcance GENERAL, IMPLICITO o CONTEXTUAL; nunca ESPECIFICO. No copies un ramo del contexto. Ejemplo: "qué evaluaciones tengo" -> {"intencion":"EVALUACIONES","alcance":"GENERAL","asignatura":null,"detalle":null}.
+Distingue la persona de una asignatura: "qué notas tiene Tomás" es PRIVACIDAD; "qué notas tengo yo" es NOTAS GENERAL.
+"puedo faltar a otra clase" es ASISTENCIA MARGEN, IMPLICITO, asignatura=null.
+"tengo alguna evaluacion pendiente" es EVALUACIONES GENERAL, asignatura=null.
+"y si me saco un 7 en el proyecto" es SIMULACION CONTEXTUAL, asignatura=null.
+No copies expresiones como "yo", "otra clase", "alguna evaluación" o "el proyecto" como asignatura.
 Una pregunta nueva tiene prioridad sobre una aclaración anterior. No inventes datos, no respondas la pregunta.'''
     texto = llamar_ollama([
         {'role': 'system', 'content': instrucciones},
         {'role': 'user', 'content': json.dumps({'contexto': contexto, 'mensaje': mensaje}, ensure_ascii=False)}
-    ], etapa='interpretacion', formato_json=True, max_tokens=150, timeout=30)
+    ], etapa='interpretacion', formato_json=ESQUEMA, max_tokens=180, timeout=30)
     if texto is None:
+        registrar_interpretacion('fallo_modelo')
         return None
     try:
-        return validar_interpretacion(json.loads(texto), mensaje)
+        resultado = validar_interpretacion(json.loads(texto), mensaje)
+        registrar_interpretacion('valida' if resultado else 'rechazada')
+        return resultado
     except (ValueError, TypeError):
+        registrar_interpretacion('json_invalido')
         return None

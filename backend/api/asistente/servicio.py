@@ -1,7 +1,7 @@
 """Coordina el chat y persiste el contexto en la sesión autenticada."""
 from ..models import Inscripcion
 from ..simulaciones import responder_simulacion
-from ..llm import interpretar_simulacion
+from ..llm import interpretar_simulacion, responder_reglamento
 from .consultas import consultar_asistencia, consultar_notas
 from .academico_resultados import consultar_promedio, consultar_evaluaciones, consultar_nota_necesaria
 from .simulacion_contextual import resolver_simulacion, ramo_pendiente
@@ -16,7 +16,7 @@ OPERACIONES = {'NOTAS': consultar_notas, 'PROMEDIO': consultar_promedio,
                'ASISTENCIA': consultar_asistencia, 'EVALUACIONES': consultar_evaluaciones}
 
 
-def responder_chat(estudiante, mensaje, sesion=None):
+def responder_chat(estudiante, mensaje, sesion=None, *, incluir_fuentes=False):
     with medir_solicitud():
         contexto = cargar_contexto(sesion, estudiante.pk) if sesion is not None else {}
         inscripciones = list(Inscripcion.objects.filter(estudiante=estudiante, estado='Activa')
@@ -24,6 +24,13 @@ def responder_chat(estudiante, mensaje, sesion=None):
         ejecutada = False
         nombres = []
         contexto_simulacion = None
+        fuentes = []
+
+        def consultar_documento(pregunta):
+            nonlocal fuentes
+            resultado = responder_reglamento(pregunta)
+            fuentes = resultado['fuentes']
+            return resultado['respuesta']
 
         def envolver(funcion):
             def consulta(seleccion):
@@ -57,11 +64,11 @@ def responder_chat(estudiante, mensaje, sesion=None):
             respuesta, nuevo = conversar(estudiante, mensaje, contexto, inscripciones,
                                          {k: envolver(f) for k,f in OPERACIONES.items()},
                                          interpretar_consulta, simular,
-                                         {k: envolver(f) for k,f in detalles.items()})
+                                         {k: envolver(f) for k,f in detalles.items()}, consultar_documento=consultar_documento)
             if contexto_simulacion is not None:
                 nuevo = contexto_simulacion
         if sesion is not None:
             guardar_contexto(sesion, estudiante.pk, nuevo)
         if ejecutada:
             respuesta = generar_respuesta(mensaje, respuesta, nombres)
-        return respuesta
+        return {'reply': respuesta, 'fuentes': fuentes} if incluir_fuentes else respuesta

@@ -8,7 +8,7 @@ DETALLES = {'PROMEDIO': {'NOTA_NECESARIA'}, 'ASISTENCIA': {'FALTAS', 'MARGEN', '
 
 def detectar_detalle(mensaje, intencion):
     t = normalizar_texto(mensaje)
-    if intencion == 'PROMEDIO' and re.search(r'\b(?:que nota necesito|cuanto necesito|que nota debo sacar)\b', t):
+    if intencion == 'PROMEDIO' and re.search(r'\b(?:que nota necesito|que promedio necesito|cuanto necesito|que nota debo sacar)\b', t):
         return 'NOTA_NECESARIA'
     if intencion == 'ASISTENCIA':
         if re.search(r'\b(?:puedo faltar|faltas me quedan|faltas permitidas)\b', t):

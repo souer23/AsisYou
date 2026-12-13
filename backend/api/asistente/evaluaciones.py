@@ -13,21 +13,26 @@ def describir_evaluaciones(nombre, evaluaciones, notas, hoy, formatear_porcentaj
         (futuras if ev.fecha >= hoy else pasadas).append(item)
     if not futuras and not pasadas:
         return f'En {nombre} todas las evaluaciones configuradas tienen calificación registrada. No hay evaluaciones sin nota.'
-    partes = [f'En {nombre}:']
-    partes.append('Evaluaciones programadas desde hoy sin nota: ' + '; '.join(futuras) + '.' if futuras else 'No hay evaluaciones futuras sin calificación registrada.')
+    partes = [f'En {nombre}, tienes estas evaluaciones pendientes de calificación:']
+    if futuras:
+        partes.append('Programadas desde hoy: ' + '; '.join(futuras) + '.')
     if pasadas:
-        partes.append('Evaluaciones de fecha pasada sin calificación registrada: ' + '; '.join(pasadas) + '. No puedo confirmar si se realizaron o están pendientes de corrección.')
+        partes.append('Con fecha pasada: ' + '; '.join(pasadas) + '.')
     return ' '.join(partes)
 
 
 def describir_promedio(nombre, r, solo_necesaria=False):
     if 'error' in r:
         return f'En {nombre}: {r["error"]}'
+    if not solo_necesaria:
+        if r['nota_final'] is not None:
+            return f'En {nombre}, tu nota final es {formato_nota(r["nota_final"])}.'
+        if r['promedio_actual'] is None:
+            return f'En {nombre} aún no tienes calificaciones registradas.'
+        return f'En {nombre}, tu promedio actual es {formato_nota(r["promedio_actual"])}.'
     partes = [f'En {nombre}, la nota mínima final exigida es {formato_nota(r["nota_minima"])}.']
     if r['promedio_actual'] is None:
         partes.append('Aún no tienes calificaciones registradas.')
-    elif not solo_necesaria:
-        partes.append(f'Tu promedio actual es {formato_nota(r["promedio_actual"])}.')
     if r['nota_final'] is not None:
         partes.append(f'Tu nota final es {formato_nota(r["nota_final"])}; ya tienes todas las notas registradas.')
         partes.append('Cumples el requisito de calificaciones.' if r['aprueba_por_notas'] else 'No cumples el requisito de calificaciones.')
