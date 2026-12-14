@@ -8,7 +8,7 @@ from api.asistente.academico.detalles import detectar_detalle, DETALLES
 from api.asistente.conversacion.privacidad import consulta_ajena, MENSAJE_PRIVACIDAD
 from api.asistente.documental.recuperacion import consulta_documental_explicita
 
-OPERACIONES = {'NOTAS', 'PROMEDIO', 'ASISTENCIA', 'EVALUACIONES'}
+OPERACIONES = {'NOTAS', 'PROMEDIO', 'ASISTENCIA', 'EVALUACIONES', 'DIAGNOSTICO'}
 AFIRMACIONES = {'si', 'si ese', 'si esa', 'si correcto', 'correcto', 'exacto', 'asi es', 'si por favor'}
 NEGACIONES = {'no', 'no ese', 'no esa', 'no es ese', 'no es esa'}
 REFERENCIAS = {'ese ramo', 'esa materia', 'esa asignatura', 'el ramo anterior', 'la materia anterior', 'la asignatura anterior', 'ese curso'}
@@ -31,11 +31,14 @@ def _directa(texto, anterior):
     directa = interpretar_directo(base)
     if directa:
         intencion, mencion = directa
+        if intencion == 'DIAGNOSTICO' and mencion is not None:
+            # Una pregunta de estado seguida de otra sobre aprobación no forma parte del nombre.
+            mencion = re.sub(r' (?:y )?(?:voy a (?:pasar|aprobar|reprobar)|puedo aprobar)$', '', mencion)
         if mencion in REFERENCIAS:
             return _datos(intencion, 'CONTEXTUAL')
         if mencion is not None:
             return _datos(intencion, 'ESPECIFICO', mencion)
-        general = (any(base.endswith(' ' + p) for p in ALCANCES_GENERALES)
+        general = (base == 'estoy en riesgo de reprobar algun ramo' or any(base.endswith(' ' + p) for p in ALCANCES_GENERALES)
                    or base.startswith(('todas mis notas', 'muestrame todas mis notas')))
         return _datos(intencion, 'GENERAL' if general else 'CONTEXTUAL' if continua else 'IMPLICITO')
     if continua and anterior in OPERACIONES:
@@ -81,6 +84,8 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
         funcion = operaciones_detalle.get((intencion, detalle), operaciones[intencion])
         respuesta = funcion(seleccion)
         nuevo = {'intencion': intencion}
+        if contextual == 'GENERAL' and intencion == 'DIAGNOSTICO':
+            nuevo['alcance_general'] = True
         if detalle:
             nuevo['detalle'] = detalle
         if len(seleccion) == 1 and contextual != 'GENERAL':
@@ -219,6 +224,8 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
         return por_mencion(intencion, mencion)
     if alcance == 'GENERAL':
         return ejecutar(intencion, cursos, 'GENERAL')
+    if intencion == 'DIAGNOSTICO' and not ultima and contexto.get('alcance_general') and contexto.get('intencion') == 'DIAGNOSTICO':
+        return ejecutar(intencion, cursos, 'GENERAL')
     if alcance == 'CONTEXTUAL':
         if ultima:
             return ejecutar(intencion, [ultima])
@@ -229,11 +236,15 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
         return '¿De qué ramo estamos hablando? También puedes pedirme todos.', nuevo
     # Sin una referencia explícita, notas y evaluaciones suelen ser generales;
     # una pregunta de asistencia/promedio tras un ramo reciente puede ser contextual.
-    if ultima and intencion in {'ASISTENCIA', 'PROMEDIO'}:
+    if ultima and intencion in {'ASISTENCIA', 'PROMEDIO', 'DIAGNOSTICO'}:
         return ejecutar(intencion, [ultima], True)
-    if contexto.get('inscripcion_id') and not ultima and intencion in {'ASISTENCIA', 'PROMEDIO'}:
+    if contexto.get('inscripcion_id') and not ultima and intencion in {'ASISTENCIA', 'PROMEDIO', 'DIAGNOSTICO'}:
         nuevo = _pendiente('ELEGIR', intencion)
         if detalle_actual:
             nuevo['pendiente']['detalle'] = detalle_actual
         return 'La inscripción anterior ya no está disponible. Indícame el ramo que quieres consultar.', nuevo
+    if intencion == 'DIAGNOSTICO' and len(cursos) > 1:
+        return '¿De qué ramo quieres revisar tu situación académica? También puedes pedirme todos.', _pendiente('ELEGIR', intencion)
+    if intencion == 'DIAGNOSTICO' and len(cursos) == 1:
+        return ejecutar(intencion, cursos)
     return ejecutar(intencion, cursos, 'GENERAL')

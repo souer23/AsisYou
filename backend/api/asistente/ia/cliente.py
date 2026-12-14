@@ -20,8 +20,16 @@ def _segundos(valor):
     return round(valor / 1_000_000_000, 4) if isinstance(valor, (int, float)) and valor >= 0 else None
 
 
-def _timeout(valor):
-    return entero('ASISYOU_LLM_TIMEOUT', valor)
+def _timeout(valor, etapa=None):
+    if etapa == 'generacion_reintento':
+        return entero('ASISYOU_LLM_RETRY_TIMEOUT', 90)
+    return entero('ASISYOU_LLM_TIMEOUT', 150)
+
+
+def depurar_llm(evento, **datos):
+    """Activar solo con cuentas ficticias y en entorno local. Puede incluir datos personales."""
+    if activo('ASISYOU_DEBUG_LLM', False):
+        logger.info('[ASISYOU_DEBUG] %s', json.dumps({'evento': evento, **datos}, ensure_ascii=False, default=str))
 
 
 def registrar_interpretacion(estado):
@@ -56,7 +64,7 @@ def medir_solicitud():
         llm = sum(x['segundos'] for x in registro['llamadas'])
         registro.update(total_s=round(total, 4), llm_s=round(llm, 4),
                         resto_backend_s=round(max(0, total-llm), 4),
-                        porcentaje_llm=round(llm/total*100, 2) if total else 0)
+                        porcentaje_llm=round(min(100, llm/total*100), 2) if total else 0)
         _metricas.reset(token)
         if activo('ASISYOU_LOG_METRICS'):
             logger.info('[ASISYOU] %s', json.dumps(registro, ensure_ascii=False))
@@ -74,7 +82,7 @@ def llamar_ollama(mensajes, *, etapa, formato_json=False, temperatura=0.0,
     inicio = perf_counter()
     registro = {'etapa': etapa, 'estado': 'error'}
     try:
-        with urlopen(solicitud, timeout=_timeout(timeout)) as respuesta:
+        with urlopen(solicitud, timeout=_timeout(timeout, etapa)) as respuesta:
             datos = json.load(respuesta)
         if not isinstance(datos, dict):
             return None
@@ -85,6 +93,7 @@ def llamar_ollama(mensajes, *, etapa, formato_json=False, temperatura=0.0,
         if registro['eval_s'] and isinstance(registro['eval_count'], int):
             registro['tokens_por_s'] = round(registro['eval_count']/registro['eval_s'], 2)
         texto = datos['message']['content']
+        depurar_llm('salida_modelo', etapa=etapa, fin=datos.get('done_reason'), texto=texto)
         if datos.get('done_reason') == 'length' or not isinstance(texto, str) or not texto.strip():
             registro['estado'] = 'incompleta'
             return None

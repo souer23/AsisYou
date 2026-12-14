@@ -22,7 +22,7 @@ def j(texto):
 class ReintentoTests(unittest.TestCase):
     @patch('api.asistente.ia.generacion.llamar_ollama')
     def test_repara_nombre(self, llamar):
-        llamar.side_effect = [j(CORRECTA.replace('Bases de Datos', 'Base de Datos')), j(CORRECTA)]
+        llamar.side_effect = [j(CORRECTA.replace('Bases de Datos', 'BDD')), j(CORRECTA)]
         with medir_solicitud() as r:
             resultado = generar_respuesta('cuanto promedio llevo?', HECHOS, ['Bases de Datos'])
         self.assertEqual(resultado, CORRECTA)

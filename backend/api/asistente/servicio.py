@@ -4,6 +4,7 @@ from api.asistente.conversacion.identificacion import normalizar_texto
 from api.asistente.academico.proveedor_datos import inscripciones_activas
 from api.simulaciones import responder_simulacion
 from api.asistente.ia.operaciones import interpretar_simulacion, responder_reglamento
+from api.asistente.academico.diagnostico import consultar_diagnostico
 from api.asistente.academico.consultas import consultar_asistencia, consultar_notas
 from api.asistente.academico.resultados import consultar_promedio, consultar_evaluaciones
 from api.asistente.academico.simulacion_contextual import resolver_simulacion, ramo_pendiente
@@ -11,15 +12,17 @@ from api.asistente.academico.consultas_detalle import OPERACIONES_DETALLE
 from api.asistente.conversacion.contexto import cargar_contexto, guardar_contexto
 from api.asistente.conversacion.flujo import conversar
 from api.asistente.ia.interpretacion import interpretar_consulta
-from api.asistente.ia.cliente import medir_solicitud
+from api.asistente.ia.cliente import medir_solicitud, depurar_llm
 from api.asistente.ia.generacion import generar_respuesta
 
 OPERACIONES = {'NOTAS': consultar_notas, 'PROMEDIO': consultar_promedio,
-               'ASISTENCIA': consultar_asistencia, 'EVALUACIONES': consultar_evaluaciones}
+               'ASISTENCIA': consultar_asistencia, 'EVALUACIONES': consultar_evaluaciones,
+               'DIAGNOSTICO': consultar_diagnostico}
 
 
 def responder_chat(estudiante, mensaje, sesion=None, *, incluir_fuentes=False):
     with medir_solicitud():
+        depurar_llm('consulta', pregunta=mensaje)
         contexto = cargar_contexto(sesion, estudiante.pk) if sesion is not None else {}
         inscripciones = inscripciones_activas(estudiante)
         ejecutada = False
@@ -76,4 +79,5 @@ def responder_chat(estudiante, mensaje, sesion=None, *, incluir_fuentes=False):
             guardar_contexto(sesion, estudiante.pk, nuevo)
         if ejecutada:
             respuesta = generar_respuesta(mensaje, respuesta, nombres)
+        depurar_llm('respuesta_entregada', respuesta=respuesta)
         return {'reply': respuesta, 'fuentes': fuentes} if incluir_fuentes else respuesta

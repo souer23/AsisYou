@@ -4,7 +4,7 @@ from api.asistente.ia.cliente import llamar_ollama, registrar_interpretacion
 from api.asistente.conversacion.identificacion import normalizar_texto
 from api.asistente.academico.detalles import DETALLES
 
-INTENCIONES = {'NOTAS', 'PROMEDIO', 'ASISTENCIA', 'EVALUACIONES', 'SIMULACION',
+INTENCIONES = {'NOTAS', 'PROMEDIO', 'ASISTENCIA', 'EVALUACIONES', 'DIAGNOSTICO', 'SIMULACION',
                'ACLARACION', 'INSCRIPCION', 'PRIVACIDAD', 'REGLAMENTO', 'OTRA'}
 ALCANCES = {'ESPECIFICO', 'GENERAL', 'CONTEXTUAL', 'IMPLICITO'}
 ESQUEMA = {
@@ -13,7 +13,7 @@ ESQUEMA = {
         'intencion': {'type': 'string', 'enum': sorted(INTENCIONES)},
         'alcance': {'type': 'string', 'enum': sorted(ALCANCES)},
         'asignatura': {'type': ['string', 'null']},
-        'detalle': {'type': ['string', 'null'], 'enum': [None, 'NOTA_NECESARIA', 'FALTAS', 'MARGEN', 'PROYECCION']},
+        'detalle': {'type': ['string', 'null'], 'enum': [None, 'NOTA_NECESARIA', 'FALTAS', 'MARGEN', 'PROYECCION', 'RECOMENDACION', 'RIESGO']},
     },
     'required': ['intencion', 'alcance', 'asignatura', 'detalle'],
     'additionalProperties': False,
@@ -53,10 +53,11 @@ def validar_interpretacion(datos, mensaje):
 
 def interpretar_consulta(mensaje, contexto):
     instrucciones = '''Eres un extractor de consultas académicas. Devuelve solo JSON con:
-{"intencion":"NOTAS|PROMEDIO|ASISTENCIA|EVALUACIONES|SIMULACION|ACLARACION|INSCRIPCION|PRIVACIDAD|REGLAMENTO|OTRA",
+{"intencion":"NOTAS|PROMEDIO|ASISTENCIA|EVALUACIONES|DIAGNOSTICO|SIMULACION|ACLARACION|INSCRIPCION|PRIVACIDAD|REGLAMENTO|OTRA",
  "alcance":"ESPECIFICO|GENERAL|CONTEXTUAL|IMPLICITO", "asignatura":null, "detalle":null}
 NOTAS: calificaciones individuales. PROMEDIO: promedio o nota necesaria.
 ASISTENCIA: asistencia, faltas o proyección. Detalle FALTAS si pregunta por ausencias pasadas; MARGEN si pregunta cuántas puede faltar; PROYECCION si pregunta el máximo asistiendo a todas. PROMEDIO: detalle NOTA_NECESARIA si pide la nota requerida. En otras consultas detalle=null. EVALUACIONES: preguntas sobre evaluaciones, pruebas, fechas, evaluaciones futuras o pendientes sin nota (aunque no diga pendientes).
+DIAGNOSTICO: pregunta por situación académica combinada, si puede aprobar sin indicar notas hipotéticas, riesgos o recomendaciones para aprobar. No confundir con pedir solo promedio, nota necesaria o asistencia. Detalle RECOMENDACION si pide qué priorizar o consejo; RIESGO si pregunta por riesgo de reprobar. Si pregunta por todos los ramos, GENERAL; si pide consejo sobre el ramo anterior, CONTEXTUAL. Si pregunta si falta a otra clase, ASISTENCIA MARGEN.
 SIMULACION: propone calificaciones hipotéticas. ACLARACION: corrige o selecciona un ramo de una pregunta anterior.
 INSCRIPCION: afirma o consulta si cursa una asignatura. PRIVACIDAD: pide datos académicos de otra persona, incluso mencionando su nombre. REGLAMENTO: normas, procedimientos, plazos, cómo justificar una falta, trámites y solicitudes institucionales; no confundir con datos personales de asistencia o notas. Para REGLAMENTO asignatura=null y alcance GENERAL. OTRA: otras preguntas.
 ESPECIFICO: menciona un ramo. GENERAL: pide todos o información en general.
