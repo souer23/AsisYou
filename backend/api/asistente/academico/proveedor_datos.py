@@ -21,3 +21,22 @@ def registros_asistencia(ins):
     realizadas = clases.count()
     estados = Counter(Asistencia.objects.filter(inscripcion=ins, clase__in=clases).values_list('estado', flat=True))
     return realizadas, estados
+
+
+def avisos_visibles(inscripciones, *, incluir_generales=True, solo_importantes=False):
+    """Solo avisos publicados de secciones autorizadas o generales, no futuros."""
+    from django.db.models import Q, Case, When, Value, IntegerField
+    from django.utils import timezone
+    from api.models import Aviso
+    ids = {i.seccion_id for i in inscripciones}
+    alcance = Q(seccion_id__in=ids)
+    if incluir_generales:
+        alcance |= Q(seccion__isnull=True)
+    consulta = Aviso.objects.filter(alcance, estado='PUBLICADO', fecha_publicacion__lte=timezone.now())
+    if solo_importantes:
+        consulta = consulta.filter(prioridad='ALTA')
+    return consulta.select_related('seccion__asignatura').annotate(
+        orden_prioridad=Case(When(prioridad='ALTA', then=Value(0)),
+                            When(prioridad='MEDIA', then=Value(1)),
+                            default=Value(2), output_field=IntegerField())
+    ).order_by('orden_prioridad', '-fecha_publicacion', '-pk')

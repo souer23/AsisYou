@@ -1,9 +1,9 @@
 """Consultas específicas sobre inscripciones previamente autorizadas."""
 from functools import partial
+from api.asistente.academico.avisos import consultar_avisos_importantes
 from api.asistencia_calculos import calcular_asistencia
 from api.asistente.academico.proveedor_datos import registros_asistencia
 from api.asistente.academico.resultados import consultar_nota_necesaria
-from api.asistente.academico.diagnostico import consultar_diagnostico_enfocado
 from api.asistente.academico.detalles import asistencia_detallada, faltas_registradas
 
 
@@ -29,8 +29,7 @@ def consultar_faltas(inscripciones):
 
 
 OPERACIONES_DETALLE = {
-    ('DIAGNOSTICO', 'RECOMENDACION'): partial(consultar_diagnostico_enfocado, detalle='RECOMENDACION'),
-    ('DIAGNOSTICO', 'RIESGO'): partial(consultar_diagnostico_enfocado, detalle='RIESGO'),
+    ('AVISOS', 'IMPORTANTE'): consultar_avisos_importantes,
     ('PROMEDIO', 'NOTA_NECESARIA'): consultar_nota_necesaria,
     ('ASISTENCIA', 'FALTAS'): consultar_faltas,
     ('ASISTENCIA', 'MARGEN'): partial(consultar_proyeccion, detalle='MARGEN'),

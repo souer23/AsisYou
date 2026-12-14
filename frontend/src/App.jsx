@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import ChatWidget from './components/ChatWidget'
+import AvisosPanel from './components/AvisosPanel'
 import { obtenerPerfil } from './services/api'
 import './App.css'
 import imagenUTMs from './assets/logo-utm.png'
@@ -67,6 +68,8 @@ function App({ onLogout }) {
   const evaluaciones = perfil?.evaluaciones ?? []
   const asistencias = perfil?.asistencias ?? []
   const proximasActividades = perfil?.proximas_actividades ?? []
+  const avisos = perfil?.avisos ?? []
+  const tieneAvisosImportantes = avisos.some((a) => a.prioridad === 'ALTA')
 
   const asignaturasDestacadas = [...asignaturas]
     .sort((a, b) => {
@@ -121,7 +124,7 @@ function App({ onLogout }) {
             >
               <span className="nav-icon" aria-hidden="true">{item.icon}</span>
               <span>{item.label}</span>
-              {item.id === 'avisos' && <span className="nav-dot" aria-label="Nuevo aviso" />}
+              {item.id === 'avisos' && tieneAvisosImportantes && <span className="nav-dot" aria-label="Avisos de prioridad alta" />}
             </button>
           ))}
         </nav>
@@ -144,8 +147,8 @@ function App({ onLogout }) {
           <button className="mobile-menu" type="button" aria-label="Abrir menú" onClick={() => setSidebarOpen((open) => !open)}>☰</button>
           <div className="breadcrumb"><span>Portal estudiantil</span><span className="breadcrumb-separator">/</span><strong>{activeLabel}</strong></div>
           <div className="topbar-actions">
-            <button className="icon-button notification-button" aria-label="Notificaciones" type="button">
-              ♧<span className="notification-dot" />
+            <button className="icon-button notification-button" aria-label="Ver avisos" type="button" onClick={() => setActiveNav('avisos')}>
+              ♧{tieneAvisosImportantes && <span className="notification-dot" />}
             </button>
 
             <div className="profile-menu-wrapper" ref={perfilMenuRef}>
@@ -320,7 +323,7 @@ function App({ onLogout }) {
 
               <section className="assistant-banner">
                 <div className="assistant-banner-mark">✦</div>
-                <div className="assistant-banner-copy"><span>CONOCE A TU ASISTENTE</span><h2>Tu vida académica, más simple.</h2><p>Pregúntale a AsisYou sobre notas, asistencia, evaluaciones y reglamentos.</p></div>
+                <div className="assistant-banner-copy"><span>CONOCE A TU ASISTENTE</span><h2>Tu vida académica, más simple.</h2><p>Pregúntale a AsisYou sobre notas, asistencia, evaluaciones, avisos y reglamentos.</p></div>
                 <div className="assistant-banner-tip">Prueba preguntando<br /><strong>“¿Qué nota necesito para aprobar?”</strong></div>
               </section>
             </>
@@ -519,14 +522,7 @@ function App({ onLogout }) {
               )}
             </section>
           ) : (
-            <section className="placeholder-page">
-              <div className="placeholder-icon">▤</div>
-              <span className="eyebrow">PORTAL ESTUDIANTIL</span>
-              <h1>{activeLabel}</h1>
-              <p>Esta sección se habilitará en una siguiente etapa del proyecto.</p>
-              <div className="placeholder-note">Por ahora, los datos académicos del inicio son ilustrativos. Puedes utilizar AsisYou para probar la experiencia del asistente.</div>
-              <button className="primary-button" onClick={() => setActiveNav('inicio')} type="button">Volver al inicio</button>
-            </section>
+            <AvisosPanel avisos={avisos} cargando={!perfil && !errorPerfil} error={errorPerfil} />
           )}
         </div>
       </main>

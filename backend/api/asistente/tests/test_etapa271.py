@@ -1,12 +1,10 @@
-"""Regresiones del diagnóstico y depuración; sin acceso a Ollama ni PostgreSQL."""
+"""Regresiones de depuración y asistencia; sin acceso a Ollama ni PostgreSQL."""
 import json
 import unittest
 from unittest.mock import patch, MagicMock
 from api.asistente.ia.cliente import _timeout, llamar_ollama, depurar_llm, medir_solicitud
 from api.asistente.ia.generacion import generar_respuesta, _normalizar_nombre_respuesta, motivo_rechazo
-from api.asistente.academico.diagnostico import describir_diagnostico_enfocado
 from api.asistente.academico.detalles import detectar_detalle
-from api.asistente.tests.test_diagnostico import NOTAS, ASISTENCIA
 from types import SimpleNamespace as NS
 from api.asistente.conversacion.flujo import conversar
 from api.asistente.conversacion.contexto import guardar_contexto, cargar_contexto
@@ -57,27 +55,6 @@ class DepuracionTests(unittest.TestCase):
     def test_no_corregir_otro_nombre(self):
         self.assertEqual(_normalizar_nombre_respuesta('Base de Redes',['Bases de Datos']),'Base de Redes')
 
-class DiagnosticoEnfocadoTests(unittest.TestCase):
-    def test_prioridad_corta(self):
-        t=describir_diagnostico_enfocado('Bases de Datos',NOTAS,ASISTENCIA,'RECOMENDACION')
-        self.assertIn('Prioriza asistir a todas',t)
-        self.assertNotIn('4,5',t)
-        self.assertIsNone(motivo_rechazo(t,t,['Bases de Datos']))
-        self.assertEqual(motivo_rechazo(t.replace('Prioriza asistir a todas','Puedes faltar a todas'),t,['Bases de Datos']),'condiciones_academicas')
-    def test_riesgo(self):
-        t=describir_diagnostico_enfocado('Bases de Datos',NOTAS,ASISTENCIA,'RIESGO')
-        self.assertIn('necesitas asistir a todas',t)
-        self.assertNotIn('4,5',t)
+class AsistenciaInformalTests(unittest.TestCase):
     def test_sin_margen(self):
         self.assertEqual(detectar_detalle('y si falto a una clase mas?', 'ASISTENCIA'),'MARGEN')
-    def test_continuacion_general(self):
-        cursos=[NS(pk=i,seccion=NS(asignatura=NS(nombre=n,codigo=str(i)),nombre_seccion='001')) for i,n in [(1,'Bases de Datos'),(2,'Inglés Online')]]
-        est=NS(usuario=NS(first_name='Camila'))
-        ops={'DIAGNOSTICO':lambda cs:'GENERAL '+str(len(cs))}
-        detalles={('DIAGNOSTICO','RECOMENDACION'):lambda cs:'CONSEJO '+str(len(cs)),('DIAGNOSTICO','RIESGO'):lambda cs:'RIESGO '+str(len(cs))}
-        def turno(q,ctx): return conversar(est,q,ctx,cursos,ops,lambda *_:self.fail('sin LLM'),lambda *_:'SIM',detalles)
-        r,c=turno('como voy en general?',{}); self.assertEqual(r,'GENERAL 2')
-        ses={};guardar_contexto(ses,1,c,ahora=100);c=cargar_contexto(ses,1,ahora=101)
-        self.assertTrue(c['alcance_general'])
-        r,c=turno('estoy en riesgo de reprobar algun ramo?',c);self.assertEqual(r,'RIESGO 2')
-        r,c=turno('que me recomiendas hacer para aprobar?',c);self.assertEqual(r,'CONSEJO 2')

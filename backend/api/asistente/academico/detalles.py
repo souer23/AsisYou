@@ -3,18 +3,15 @@ import re
 from api.asistente.conversacion.identificacion import normalizar_texto
 from api.asistente.respuestas import formato_nota, formato_porcentaje
 
-DETALLES = {'PROMEDIO': {'NOTA_NECESARIA'}, 'ASISTENCIA': {'FALTAS', 'MARGEN', 'PROYECCION'}, 'DIAGNOSTICO': {'RECOMENDACION', 'RIESGO'}}
+DETALLES = {'PROMEDIO': {'NOTA_NECESARIA'}, 'ASISTENCIA': {'FALTAS', 'MARGEN', 'PROYECCION'}, 'AVISOS': {'IMPORTANTE'}}
 
 
 def detectar_detalle(mensaje, intencion):
     t = normalizar_texto(mensaje)
     if intencion == 'PROMEDIO' and re.search(r'\b(?:que nota necesito|que promedio necesito|cuanto necesito|que nota debo sacar)\b', t):
         return 'NOTA_NECESARIA'
-    if intencion == 'DIAGNOSTICO':
-        if re.search(r'\b(?:priorizar|recomiendas|recomendacion|que (?:debo|deberia|puedo) hacer)\b', t):
-            return 'RECOMENDACION'
-        if re.search(r'\b(?:riesgo|reprobar algun ramo)\b', t):
-            return 'RIESGO'
+    if intencion == 'AVISOS' and re.search(r'\b(?:importante|importantes|urgente|urgentes|prioridad alta)\b', t):
+        return 'IMPORTANTE'
     if intencion == 'ASISTENCIA':
         if re.search(r'\b(?:puedo faltar|si falto (?:a )?(?:una|otra) clase|faltas me quedan|faltas permitidas)\b', t):
             return 'MARGEN'

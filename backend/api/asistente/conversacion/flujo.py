@@ -8,7 +8,7 @@ from api.asistente.academico.detalles import detectar_detalle, DETALLES
 from api.asistente.conversacion.privacidad import consulta_ajena, MENSAJE_PRIVACIDAD
 from api.asistente.documental.recuperacion import consulta_documental_explicita
 
-OPERACIONES = {'NOTAS', 'PROMEDIO', 'ASISTENCIA', 'EVALUACIONES', 'DIAGNOSTICO'}
+OPERACIONES = {'NOTAS', 'PROMEDIO', 'ASISTENCIA', 'EVALUACIONES', 'AVISOS'}
 AFIRMACIONES = {'si', 'si ese', 'si esa', 'si correcto', 'correcto', 'exacto', 'asi es', 'si por favor'}
 NEGACIONES = {'no', 'no ese', 'no esa', 'no es ese', 'no es esa'}
 REFERENCIAS = {'ese ramo', 'esa materia', 'esa asignatura', 'el ramo anterior', 'la materia anterior', 'la asignatura anterior', 'ese curso'}
@@ -28,17 +28,26 @@ def _directa(texto, anterior):
     """Conserva la ruta de etapa 2.1 y distingue el alcance explícito."""
     continua = texto.startswith('y ')
     base = texto[2:] if continua else texto
+    # Una referencia contextual al principio puede introducir una operación nueva.
+    # No interpretar la frase completa como nombre de asignatura.
+    for referencia in sorted(REFERENCIAS, key=len, reverse=True):
+        for preposicion in ('en ', 'de '):
+            prefijo = preposicion + referencia + ' '
+            if base.startswith(prefijo):
+                nueva = interpretar_directo(base[len(prefijo):])
+                if nueva and nueva[0] in OPERACIONES and nueva[1] is None:
+                    return _datos(nueva[0], 'CONTEXTUAL')
+                return None  # La interpretación compleja corresponde al LLM.
     directa = interpretar_directo(base)
     if directa:
         intencion, mencion = directa
-        if intencion == 'DIAGNOSTICO' and mencion is not None:
-            # Una pregunta de estado seguida de otra sobre aprobación no forma parte del nombre.
-            mencion = re.sub(r' (?:y )?(?:voy a (?:pasar|aprobar|reprobar)|puedo aprobar)$', '', mencion)
+        if intencion == 'AVISOS' and mencion in {'la universidad', 'la u', 'universidad', 'la utm', 'utm'}:
+            return _datos(intencion, 'GENERAL')
         if mencion in REFERENCIAS:
             return _datos(intencion, 'CONTEXTUAL')
         if mencion is not None:
             return _datos(intencion, 'ESPECIFICO', mencion)
-        general = (base == 'estoy en riesgo de reprobar algun ramo' or any(base.endswith(' ' + p) for p in ALCANCES_GENERALES)
+        general = (any(base.endswith(' ' + p) for p in ALCANCES_GENERALES)
                    or base.startswith(('todas mis notas', 'muestrame todas mis notas')))
         return _datos(intencion, 'GENERAL' if general else 'CONTEXTUAL' if continua else 'IMPLICITO')
     if continua and anterior in OPERACIONES:
@@ -72,6 +81,8 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
     por_id = {i.pk: i for i in cursos}
     p = contexto.get('pendiente') or {}
     anterior = p.get('intencion') or contexto.get('intencion')
+    if anterior not in OPERACIONES | {'INSCRIPCION', 'REGLAMENTO', 'SIMULACION'}:
+        p, anterior = {}, None
     ultima = por_id.get(contexto.get('inscripcion_id'))
     operaciones_detalle = operaciones_detalle or {}
     detalle_actual = None
@@ -82,9 +93,9 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
             return respuesta, {'inscripcion_id': seleccion[0].pk}
         detalle = detalle_actual if detalle_actual in DETALLES.get(intencion, set()) else None
         funcion = operaciones_detalle.get((intencion, detalle), operaciones[intencion])
-        respuesta = funcion(seleccion)
+        respuesta = funcion(seleccion, incluir_generales=contextual == 'GENERAL') if intencion == 'AVISOS' else funcion(seleccion)
         nuevo = {'intencion': intencion}
-        if contextual == 'GENERAL' and intencion == 'DIAGNOSTICO':
+        if contextual == 'GENERAL' and intencion == 'AVISOS':
             nuevo['alcance_general'] = True
         if detalle:
             nuevo['detalle'] = detalle
@@ -121,9 +132,11 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
         return 'Listo, podemos empezar una nueva consulta. ¿En qué te ayudo?', {}
     if consulta_ajena(mensaje):
         return MENSAJE_PRIVACIDAD, {}
-    if consultar_documento and consulta_documental_explicita(mensaje):
+    if consultar_documento and consulta_documental_explicita(mensaje) and (interpretar_directo(texto) or (None, None))[0] != 'AVISOS':
         return consultar_documento(mensaje), {'intencion': 'REGLAMENTO'}
     datos = _directa(texto, anterior)
+    if datos is None and re.fullmatch(r'(?:como (?:voy|ando|estoy)(?: academicamente)?(?: en .+)?|voy a (?:pasar|aprobar|reprobar)|puedo aprobar|que (?:deberia|debo) priorizar|como voy en general)', texto):
+        return '¿Quieres revisar tus notas, el promedio necesario para aprobar o tu asistencia?', contexto
     if datos and datos['intencion'] == 'SALUDO':
         return saludar(nombre), contexto
     if datos and datos['intencion'] == 'AGRADECIMIENTO':
@@ -216,7 +229,7 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
         if mencion:
             return por_mencion(anterior if p and anterior in OPERACIONES else 'INSCRIPCION', mencion, revision=bool(p))
         return '¿Qué asignatura quieres verificar?', _pendiente('ELEGIR', 'INSCRIPCION')
-    if intencion not in OPERACIONES:
+    if intencion not in OPERACIONES or intencion not in operaciones:
         return fuera_de_alcance(), {}
     if mencion is not None and normalizar_texto(mencion) in REFERENCIAS:
         alcance, mencion = 'CONTEXTUAL', None
@@ -224,7 +237,7 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
         return por_mencion(intencion, mencion)
     if alcance == 'GENERAL':
         return ejecutar(intencion, cursos, 'GENERAL')
-    if intencion == 'DIAGNOSTICO' and not ultima and contexto.get('alcance_general') and contexto.get('intencion') == 'DIAGNOSTICO':
+    if intencion == 'AVISOS' and not ultima and contexto.get('alcance_general') and contexto.get('intencion') == 'AVISOS':
         return ejecutar(intencion, cursos, 'GENERAL')
     if alcance == 'CONTEXTUAL':
         if ultima:
@@ -236,15 +249,11 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
         return '¿De qué ramo estamos hablando? También puedes pedirme todos.', nuevo
     # Sin una referencia explícita, notas y evaluaciones suelen ser generales;
     # una pregunta de asistencia/promedio tras un ramo reciente puede ser contextual.
-    if ultima and intencion in {'ASISTENCIA', 'PROMEDIO', 'DIAGNOSTICO'}:
+    if ultima and intencion in {'ASISTENCIA', 'PROMEDIO'}:
         return ejecutar(intencion, [ultima], True)
-    if contexto.get('inscripcion_id') and not ultima and intencion in {'ASISTENCIA', 'PROMEDIO', 'DIAGNOSTICO'}:
+    if contexto.get('inscripcion_id') and not ultima and intencion in {'ASISTENCIA', 'PROMEDIO'}:
         nuevo = _pendiente('ELEGIR', intencion)
         if detalle_actual:
             nuevo['pendiente']['detalle'] = detalle_actual
         return 'La inscripción anterior ya no está disponible. Indícame el ramo que quieres consultar.', nuevo
-    if intencion == 'DIAGNOSTICO' and len(cursos) > 1:
-        return '¿De qué ramo quieres revisar tu situación académica? También puedes pedirme todos.', _pendiente('ELEGIR', intencion)
-    if intencion == 'DIAGNOSTICO' and len(cursos) == 1:
-        return ejecutar(intencion, cursos)
     return ejecutar(intencion, cursos, 'GENERAL')

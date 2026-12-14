@@ -4,7 +4,7 @@ from api.asistente.conversacion.identificacion import normalizar_texto
 from api.asistente.academico.proveedor_datos import inscripciones_activas
 from api.simulaciones import responder_simulacion
 from api.asistente.ia.operaciones import interpretar_simulacion, responder_reglamento
-from api.asistente.academico.diagnostico import consultar_diagnostico
+from api.asistente.academico.avisos import consultar_avisos, consultar_avisos_importantes
 from api.asistente.academico.consultas import consultar_asistencia, consultar_notas
 from api.asistente.academico.resultados import consultar_promedio, consultar_evaluaciones
 from api.asistente.academico.simulacion_contextual import resolver_simulacion, ramo_pendiente
@@ -17,7 +17,7 @@ from api.asistente.ia.generacion import generar_respuesta
 
 OPERACIONES = {'NOTAS': consultar_notas, 'PROMEDIO': consultar_promedio,
                'ASISTENCIA': consultar_asistencia, 'EVALUACIONES': consultar_evaluaciones,
-               'DIAGNOSTICO': consultar_diagnostico}
+               'AVISOS': consultar_avisos}
 
 
 def responder_chat(estudiante, mensaje, sesion=None, *, incluir_fuentes=False):
@@ -27,6 +27,7 @@ def responder_chat(estudiante, mensaje, sesion=None, *, incluir_fuentes=False):
         inscripciones = inscripciones_activas(estudiante)
         ejecutada = False
         nombres = []
+        tipo_generacion = None
         contexto_simulacion = None
         fuentes = []
 
@@ -37,20 +38,21 @@ def responder_chat(estudiante, mensaje, sesion=None, *, incluir_fuentes=False):
             return resultado['respuesta']
 
         def envolver(funcion):
-            def consulta(seleccion):
-                nonlocal ejecutada, nombres
+            def consulta(seleccion, **kwargs):
+                nonlocal ejecutada, nombres, tipo_generacion
                 if funcion is consultar_evaluaciones:
                     fechas = bool(re.search(r'\b(?:fecha|fechas|cuando|que dia)\b', normalizar_texto(mensaje)))
                     respuesta = funcion(seleccion, incluir_fechas_pasadas=fechas)
                 else:
-                    respuesta = funcion(seleccion)
+                    respuesta = funcion(seleccion, **kwargs)
+                tipo_generacion = "PROMEDIO" if funcion is consultar_promedio else "AVISOS" if funcion in (consultar_avisos, consultar_avisos_importantes) else None
                 ejecutada = True
-                nombres = [i.seccion.asignatura.nombre for i in seleccion]
+                nombres = [] if tipo_generacion == "AVISOS" else [i.seccion.asignatura.nombre for i in seleccion]
                 return respuesta
             return consulta
 
         def simular(est, pregunta, datos=None):
-            nonlocal ejecutada, nombres, contexto_simulacion
+            nonlocal ejecutada, nombres, contexto_simulacion, tipo_generacion
             if datos is None:
                 datos = interpretar_simulacion(pregunta)
             datos, contexto_simulacion, error = resolver_simulacion(datos, contexto, inscripciones)
@@ -60,6 +62,7 @@ def responder_chat(estudiante, mensaje, sesion=None, *, incluir_fuentes=False):
             ejecutada = respuesta.startswith('Simulación de ')
             if ejecutada:
                 nombres = [datos['asignatura']]
+                tipo_generacion = 'SIMULACION'
             return respuesta
 
         ramo = ramo_pendiente(mensaje, contexto, inscripciones)
@@ -78,6 +81,6 @@ def responder_chat(estudiante, mensaje, sesion=None, *, incluir_fuentes=False):
         if sesion is not None:
             guardar_contexto(sesion, estudiante.pk, nuevo)
         if ejecutada:
-            respuesta = generar_respuesta(mensaje, respuesta, nombres)
+            respuesta = generar_respuesta(mensaje, respuesta, nombres, tipo=tipo_generacion)
         depurar_llm('respuesta_entregada', respuesta=respuesta)
         return {'reply': respuesta, 'fuentes': fuentes} if incluir_fuentes else respuesta

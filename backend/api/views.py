@@ -10,6 +10,8 @@ from .calculos import calcular_notas
 from .models import Estudiante, Evaluacion, Inscripcion, Nota
 from .asistente.respuestas import formato_nota, formato_porcentaje
 from .asistente.servicio import responder_chat
+from .asistente.academico.proveedor_datos import avisos_visibles
+from .asistente.academico.avisos import serializar_aviso
 
 
 @api_view(["POST"])
@@ -203,4 +205,5 @@ def perfil_demo(request):
         "evaluaciones": evaluaciones_detalle,
         "asistencias": asistencia_detalle,
         "proximas_actividades": proximas[:3],
+        "avisos": [serializar_aviso(a) for a in avisos_visibles(inscripciones)],
     })

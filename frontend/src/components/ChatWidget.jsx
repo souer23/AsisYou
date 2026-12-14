@@ -6,13 +6,14 @@ import Asisyou from '../assets/Asisyou.png';
 const welcomeMessage = {
   id: 'welcome',
   role: 'assistant',
-  content: 'Puedo ayudarte a consultar tus notas, revisar tu asistencia, conocer tus evaluaciones pendientes, simular calificaciones y consultar reglamentos. ¿Qué te gustaría consultar?',
+  content: 'Puedo ayudarte a consultar tus notas, revisar tu asistencia, conocer tus evaluaciones pendientes, simular calificaciones, consultar avisos y reglamentos. ¿Qué te gustaría consultar?',
 }
 const suggestions = [
   '¿Qué promedio llevo?',
   '¿Cuánto llevo de asistencia?',
   '¿Qué evaluaciones tengo pendientes?',
   '¿Cómo justifico una ausencia?',
+  '¿Tengo algún aviso importante?',
 ]
 
 function ChatWidget({ nombreEstudiante }) {

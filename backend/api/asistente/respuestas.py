@@ -16,5 +16,5 @@ def saludar(nombre):
 
 
 def fuera_de_alcance():
-    return ('Puedo ayudarte con tus notas, promedios, asistencia, evaluaciones pendientes y simulaciones. '
+    return ('Puedo ayudarte con tus notas, promedios, asistencia, evaluaciones pendientes, simulaciones, avisos y reglamentos. '
             '¿Qué información académica necesitas consultar?')
