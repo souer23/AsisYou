@@ -1,0 +1,83 @@
+name: asisyou
+services:
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-asisyou_db}
+      POSTGRES_USER: ${DB_USER:-asisyou_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Ejecuta python docker/preparar_env.py}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  ollama:
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.22}
+    restart: unless-stopped
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_CONTEXT_LENGTH: "4096"
+      OLLAMA_KEEP_ALIVE: 30m
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    init: true
+    environment:
+      DJANGO_SETTINGS_MODULE: config.docker_settings
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Ejecuta python docker/preparar_env.py}
+      DJANGO_DEBUG: "false"
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DB_NAME: ${DB_NAME:-asisyou_db}
+      DB_USER: ${DB_USER:-asisyou_user}
+      DB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD}
+      DB_HOST: db
+      DB_PORT: "5432"
+      ASISYOU_LLM_MODEL: ${ASISYOU_LLM_MODEL:-qwen3:4b-instruct}
+      ASISYOU_OLLAMA_URL: http://ollama:11434/api/chat
+      ASISYOU_LLM_KEEP_ALIVE: 30m
+      ASISYOU_LLM_TIMEOUT: "150"
+      ASISYOU_LLM_RETRY_TIMEOUT: "90"
+      ASISYOU_RETRY_MAX_FIRST_S: "90"
+      ASISYOU_GENERATION_RETRY: "true"
+      ASISYOU_GENERATIVE_RESPONSES: "true"
+      ASISYOU_LOG_METRICS: "true"
+      ASISYOU_DEBUG_LLM: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    volumes:
+      - static_data:/app/staticfiles
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/auth/csrf/', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    volumes:
+      - static_data:/srv/django-static:ro
+volumes:
+  postgres_data:
+  ollama_data:
+  static_data:
