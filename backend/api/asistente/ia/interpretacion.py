@@ -1,8 +1,8 @@
 """Interpretación estructurada de consultas no cubiertas por la ruta rápida."""
 import json
-from .cliente_llm import llamar_ollama, registrar_interpretacion
-from .identificacion import normalizar_texto
-from .detalles import DETALLES
+from api.asistente.ia.cliente import llamar_ollama, registrar_interpretacion
+from api.asistente.conversacion.identificacion import normalizar_texto
+from api.asistente.academico.detalles import DETALLES
 
 INTENCIONES = {'NOTAS', 'PROMEDIO', 'ASISTENCIA', 'EVALUACIONES', 'SIMULACION',
                'ACLARACION', 'INSCRIPCION', 'PRIVACIDAD', 'REGLAMENTO', 'OTRA'}

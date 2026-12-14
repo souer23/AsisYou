@@ -3,10 +3,10 @@ import json
 import unittest
 from types import SimpleNamespace as NS
 from unittest.mock import patch
-from .conversacion import conversar
-from .generacion import generar_respuesta, motivo_rechazo
-from .cliente_llm import medir_solicitud
-from .recuperacion_documental import consulta_documental_explicita
+from api.asistente.conversacion.flujo import conversar
+from api.asistente.ia.generacion import generar_respuesta, motivo_rechazo
+from api.asistente.ia.cliente import medir_solicitud
+from api.asistente.documental.recuperacion import consulta_documental_explicita
 
 class Etapa251(unittest.TestCase):
     def setUp(self):
@@ -50,11 +50,11 @@ class Etapa251(unittest.TestCase):
         self.assertEqual(motivo_rechazo('Inglés Online: 65%.',h),'cifras')
         self.assertEqual(motivo_rechazo('Inglés Online: 60.',h),'porcentajes')
         self.assertEqual(motivo_rechazo('No hay información.',h),'cifras')
-    @patch('api.asistente.generacion.llamar_ollama',return_value=json.dumps({'respuesta':'En Bases de Datos tienes 5,0.'}))
+    @patch('api.asistente.ia.generacion.llamar_ollama',return_value=json.dumps({'respuesta':'En Bases de Datos tienes 5,0.'}))
     def test_motivo_en_log(self,_):
         with medir_solicitud() as r:
             self.assertEqual(generar_respuesta('promedio','En Bases de Datos tienes 4,5.'),'En Bases de Datos tienes 4,5.')
         self.assertEqual(r['motivo_validacion'],'cifras')
-    @patch('api.asistente.generacion.llamar_ollama',return_value=json.dumps({'respuesta':'- En Bases de Datos tienes 4,5.'}))
+    @patch('api.asistente.ia.generacion.llamar_ollama',return_value=json.dumps({'respuesta':'- En Bases de Datos tienes 4,5.'}))
     def test_sin_vinetas(self,_):
         self.assertEqual(generar_respuesta('promedio','En Bases de Datos tienes 4,5.'),'En Bases de Datos tienes 4,5.')

@@ -3,12 +3,12 @@ import unittest
 from datetime import date
 from decimal import Decimal
 from types import SimpleNamespace as NS
-from .conversacion import conversar
-from .evaluaciones import describir_promedio, describir_evaluaciones, resumen_notas
-from .generacion import motivo_rechazo
-from .recuperacion_documental import terminos, ordenar_fragmentos, consulta_documental_explicita
-from .respuestas import formato_porcentaje
-from .fragmentacion_documental import fragmentar_texto
+from api.asistente.conversacion.flujo import conversar
+from api.asistente.academico.evaluaciones import describir_promedio, describir_evaluaciones, resumen_notas
+from api.asistente.ia.generacion import motivo_rechazo
+from api.asistente.documental.recuperacion import terminos, ordenar_fragmentos, consulta_documental_explicita
+from api.asistente.respuestas import formato_porcentaje
+from api.asistente.documental.fragmentacion import fragmentar_texto
 
 
 class Etapa252(unittest.TestCase):

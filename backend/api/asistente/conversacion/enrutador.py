@@ -1,6 +1,6 @@
 """Ruta rápida para preguntas inequívocas; el resto pasa al LLM."""
 import re
-from .identificacion import normalizar_texto
+from api.asistente.conversacion.identificacion import normalizar_texto
 
 PATRONES = (
     ('NOTAS', r'(?:que notas tengo(?: yo)?|que nota tengo|cuales son mis notas|muestrame (?:todas )?mis notas|dime mis notas|todas mis notas|mis notas|notas)'),

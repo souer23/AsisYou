@@ -1,6 +1,6 @@
 """Rechazo explícito de solicitudes de datos académicos ajenos."""
 import re
-from .identificacion import normalizar_texto
+from api.asistente.conversacion.identificacion import normalizar_texto
 
 
 def consulta_ajena(mensaje):

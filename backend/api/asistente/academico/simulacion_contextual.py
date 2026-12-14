@@ -1,7 +1,7 @@
 """Resuelve el ramo de una simulación sin perder sus parámetros hipotéticos."""
 import re
 from decimal import Decimal, InvalidOperation
-from .identificacion import normalizar_texto, resolver_asignatura
+from api.asistente.conversacion.identificacion import normalizar_texto, resolver_asignatura
 
 
 def datos_validos(datos):

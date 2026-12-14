@@ -1,10 +1,10 @@
 """Regresiones de correcciones y consultas enfocadas, sin servicios externos."""
 import unittest
 from types import SimpleNamespace as NS
-from .conversacion import conversar
-from .detalles import nota_necesaria, asistencia_detallada, faltas_registradas
-from .interpretacion import validar_interpretacion
-from .contexto import guardar_contexto, cargar_contexto
+from api.asistente.conversacion.flujo import conversar
+from api.asistente.academico.detalles import nota_necesaria, asistencia_detallada, faltas_registradas
+from api.asistente.ia.interpretacion import validar_interpretacion
+from api.asistente.conversacion.contexto import guardar_contexto, cargar_contexto
 
 
 def curso(pk, nombre, codigo):

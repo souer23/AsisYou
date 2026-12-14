@@ -1,18 +1,18 @@
 """Coordina el chat y persiste el contexto en la sesión autenticada."""
 import re
-from .identificacion import normalizar_texto
-from ..models import Inscripcion
-from ..simulaciones import responder_simulacion
-from ..llm import interpretar_simulacion, responder_reglamento
-from .consultas import consultar_asistencia, consultar_notas
-from .academico_resultados import consultar_promedio, consultar_evaluaciones, consultar_nota_necesaria
-from .simulacion_contextual import resolver_simulacion, ramo_pendiente
-from .consultas_detalle import OPERACIONES_DETALLE
-from .contexto import cargar_contexto, guardar_contexto
-from .conversacion import conversar
-from .interpretacion import interpretar_consulta
-from .cliente_llm import medir_solicitud
-from .generacion import generar_respuesta
+from api.asistente.conversacion.identificacion import normalizar_texto
+from api.asistente.academico.proveedor_datos import inscripciones_activas
+from api.simulaciones import responder_simulacion
+from api.asistente.ia.operaciones import interpretar_simulacion, responder_reglamento
+from api.asistente.academico.consultas import consultar_asistencia, consultar_notas
+from api.asistente.academico.resultados import consultar_promedio, consultar_evaluaciones
+from api.asistente.academico.simulacion_contextual import resolver_simulacion, ramo_pendiente
+from api.asistente.academico.consultas_detalle import OPERACIONES_DETALLE
+from api.asistente.conversacion.contexto import cargar_contexto, guardar_contexto
+from api.asistente.conversacion.flujo import conversar
+from api.asistente.ia.interpretacion import interpretar_consulta
+from api.asistente.ia.cliente import medir_solicitud
+from api.asistente.ia.generacion import generar_respuesta
 
 OPERACIONES = {'NOTAS': consultar_notas, 'PROMEDIO': consultar_promedio,
                'ASISTENCIA': consultar_asistencia, 'EVALUACIONES': consultar_evaluaciones}
@@ -21,8 +21,7 @@ OPERACIONES = {'NOTAS': consultar_notas, 'PROMEDIO': consultar_promedio,
 def responder_chat(estudiante, mensaje, sesion=None, *, incluir_fuentes=False):
     with medir_solicitud():
         contexto = cargar_contexto(sesion, estudiante.pk) if sesion is not None else {}
-        inscripciones = list(Inscripcion.objects.filter(estudiante=estudiante, estado='Activa')
-                             .select_related('seccion__asignatura').order_by('pk'))
+        inscripciones = inscripciones_activas(estudiante)
         ejecutada = False
         nombres = []
         contexto_simulacion = None
@@ -66,7 +65,7 @@ def responder_chat(estudiante, mensaje, sesion=None, *, incluir_fuentes=False):
                                                      'notas': contexto['simulacion_pendiente']})
             nuevo = contexto_simulacion or {}
         else:
-            detalles = {**OPERACIONES_DETALLE, ('PROMEDIO', 'NOTA_NECESARIA'): consultar_nota_necesaria}
+            detalles = OPERACIONES_DETALLE
             respuesta, nuevo = conversar(estudiante, mensaje, contexto, inscripciones,
                                          {k: envolver(f) for k,f in OPERACIONES.items()},
                                          interpretar_consulta, simular,

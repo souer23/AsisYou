@@ -2,15 +2,15 @@ from datetime import date
 from decimal import Decimal
 from types import SimpleNamespace as NS
 import unittest
-from .evaluaciones import describir_evaluaciones, describir_promedio
-from .respuestas import formato_porcentaje
-from .generacion import validar_respuesta
-from .enrutador import interpretar_directo
-from .privacidad import consulta_ajena, MENSAJE_PRIVACIDAD
-from .interpretacion import validar_interpretacion
-from .simulacion_contextual import resolver_simulacion, ramo_pendiente
-from .contexto import guardar_contexto, cargar_contexto
-from .conversacion import conversar
+from api.asistente.academico.evaluaciones import describir_evaluaciones, describir_promedio
+from api.asistente.respuestas import formato_porcentaje
+from api.asistente.ia.generacion import validar_respuesta
+from api.asistente.conversacion.enrutador import interpretar_directo
+from api.asistente.conversacion.privacidad import consulta_ajena, MENSAJE_PRIVACIDAD
+from api.asistente.ia.interpretacion import validar_interpretacion
+from api.asistente.academico.simulacion_contextual import resolver_simulacion, ramo_pendiente
+from api.asistente.conversacion.contexto import guardar_contexto, cargar_contexto
+from api.asistente.conversacion.flujo import conversar
 
 class Regresiones(unittest.TestCase):
     def setUp(self):

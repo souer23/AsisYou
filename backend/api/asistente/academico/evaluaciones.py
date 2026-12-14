@@ -1,5 +1,5 @@
 """Representación determinista de los estados de calificaciones y evaluaciones."""
-from .respuestas import formato_nota, formato_porcentaje
+from api.asistente.respuestas import formato_nota, formato_porcentaje
 
 def describir_evaluaciones(nombre, evaluaciones, notas, hoy, formatear_porcentaje, incluir_fechas_pasadas=False):
     if not evaluaciones:
@@ -28,18 +28,24 @@ def resumen_notas(evaluaciones, notas):
                      for ev in evaluaciones if ev.id in notas)
 
 
-def describir_promedio(nombre, r, solo_necesaria=False, detalle_notas=''):
+def resumen_pendientes(evaluaciones, notas):
+    return '; '.join(ev.nombre for ev in evaluaciones if ev.id not in notas)
+
+
+def describir_promedio(nombre, r, solo_necesaria=False, detalle_notas='', pendientes=''):
     if 'error' in r:
         return f'En {nombre}: {r["error"]}'
     if not solo_necesaria:
         if r['nota_final'] is not None:
             texto = f'En {nombre}, tu nota final es {formato_nota(r["nota_final"])}.'
         elif r['promedio_actual'] is None:
-            return f'En {nombre} aún no tienes calificaciones registradas.'
+            texto = f'En {nombre} aún no tienes calificaciones registradas.'
         else:
             texto = f'En {nombre}, tu promedio actual es {formato_nota(r["promedio_actual"])}.'
         if detalle_notas:
             texto += ' Notas registradas: ' + detalle_notas + '.'
+        if pendientes and r['nota_final'] is None:
+            texto += ' Pendientes de calificación: ' + pendientes + '.'
         return texto
     partes = [f'En {nombre}, la nota mínima final exigida es {formato_nota(r["nota_minima"])}.']
     if r['promedio_actual'] is None:

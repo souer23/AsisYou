@@ -1,16 +1,13 @@
 """Cliente único de Ollama y métricas aisladas por solicitud."""
 import json
 import logging
-import os
 from contextlib import contextmanager
 from contextvars import ContextVar
 from time import perf_counter
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
-MODELO = os.getenv('ASISYOU_LLM_MODEL', 'qwen3:4b-instruct')
-OLLAMA_URL = os.getenv('ASISYOU_OLLAMA_URL', 'http://127.0.0.1:11434/api/chat')
-KEEP_ALIVE = os.getenv('ASISYOU_LLM_KEEP_ALIVE', '30m')
+from api.asistente.configuracion import MODELO, OLLAMA_URL, KEEP_ALIVE, entero, activo
 _metricas = ContextVar('asisyou_metricas', default=None)
 logger = logging.getLogger('asisyou.rendimiento')
 if not logger.handlers:
@@ -24,10 +21,7 @@ def _segundos(valor):
 
 
 def _timeout(valor):
-    try:
-        return max(1, int(os.getenv('ASISYOU_LLM_TIMEOUT', str(valor))))
-    except ValueError:
-        return valor
+    return entero('ASISYOU_LLM_TIMEOUT', valor)
 
 
 def registrar_interpretacion(estado):
@@ -44,6 +38,12 @@ def registrar_generacion(estado, motivo=None):
             registro['motivo_validacion'] = motivo
 
 
+def registrar_reintento(motivo):
+    registro = _metricas.get()
+    if registro is not None:
+        registro['reintento_motivo'] = motivo
+
+
 @contextmanager
 def medir_solicitud():
     registro = {'modelo': MODELO, 'llamadas': [], 'generacion': 'no_aplica'}
@@ -58,7 +58,7 @@ def medir_solicitud():
                         resto_backend_s=round(max(0, total-llm), 4),
                         porcentaje_llm=round(llm/total*100, 2) if total else 0)
         _metricas.reset(token)
-        if os.getenv('ASISYOU_LOG_METRICS', 'true').lower() == 'true':
+        if activo('ASISYOU_LOG_METRICS'):
             logger.info('[ASISYOU] %s', json.dumps(registro, ensure_ascii=False))
 
 

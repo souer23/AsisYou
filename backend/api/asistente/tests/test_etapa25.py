@@ -5,14 +5,14 @@ import sys
 import unittest
 from types import SimpleNamespace as NS, ModuleType
 from unittest.mock import patch
-from .conversacion import conversar
-from .evaluaciones import describir_promedio, describir_evaluaciones
-from .generacion import validar_respuesta
-from .interpretacion import interpretar_consulta
-from .cliente_llm import medir_solicitud
-from .privacidad import MENSAJE_PRIVACIDAD
-from .recuperacion_documental import ordenar_fragmentos, terminos
-from ..llm import responder_reglamento
+from api.asistente.conversacion.flujo import conversar
+from api.asistente.academico.evaluaciones import describir_promedio, describir_evaluaciones
+from api.asistente.ia.generacion import validar_respuesta
+from api.asistente.ia.interpretacion import interpretar_consulta
+from api.asistente.ia.cliente import medir_solicitud
+from api.asistente.conversacion.privacidad import MENSAJE_PRIVACIDAD
+from api.asistente.documental.recuperacion import ordenar_fragmentos, terminos
+from api.asistente.ia.operaciones import responder_reglamento
 
 class Etapa25Tests(unittest.TestCase):
     def setUp(self):
@@ -51,7 +51,7 @@ class Etapa25Tests(unittest.TestCase):
     def test_no_garantizar_aprobacion(self):
         h='Esto no garantiza la aprobación del ramo.'
         self.assertFalse(validar_respuesta('Para garantizar la aprobación. '+h,h))
-    @patch('api.asistente.interpretacion.llamar_ollama', return_value='{"intencion":"NOTAS","alcance":"ESPECIFICO","asignatura":null}')
+    @patch('api.asistente.ia.interpretacion.llamar_ollama', return_value='{"intencion":"NOTAS","alcance":"ESPECIFICO","asignatura":null}')
     def test_estado_interpretacion(self,_):
         with medir_solicitud() as registro:
             self.assertIsNone(interpretar_consulta('consulta',{}))
@@ -77,7 +77,7 @@ class Etapa25Tests(unittest.TestCase):
         mod=ModuleType('api.rag')
         mod.buscar_fragmentos_reglamento=lambda *_a,**_kw:fragmentos
         mod.formatear_contexto_reglamentos=lambda f:'\n'.join(x.contenido for x in f)
-        with patch.dict(sys.modules, {'api.rag':mod}), patch('api.llm.llamar_ollama',return_value=salida) as llm:
+        with patch.dict(sys.modules, {'api.rag':mod}), patch('api.asistente.ia.operaciones.llamar_ollama',return_value=salida) as llm:
             r=responder_reglamento('consulta');return r,llm.call_count
     def test_fuentes_validas(self):
         r,n=self.mock_rag([self.frag(4,'Normativa','El plazo es 3 días.')],json.dumps({'respuesta':'El plazo es de 3 días.','fuentes':[1]}))

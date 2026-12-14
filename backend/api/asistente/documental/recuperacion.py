@@ -2,7 +2,7 @@
 import re
 import math
 from collections import Counter
-from .identificacion import normalizar_texto
+from api.asistente.conversacion.identificacion import normalizar_texto
 
 STOP = set("de la el los las un una unos unas y o en por para con sin del al que como cual cuales cuanto cuantos cuanta cuantas es son hay se me mi mis tu tus sobre segun puede pueden puedo tengo tiene cuando donde quien quienquiera dime sabes quiero saber necesito hacer hago hacer debo podria podria cual queria buenas hola reglamento normativa documento universidad utm".split())
 GRUPOS = (

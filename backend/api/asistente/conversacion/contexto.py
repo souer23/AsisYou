@@ -1,8 +1,9 @@
 """Contexto breve por sesión autenticada; no almacena notas reales; puede conservar parámetros hipotéticos."""
 import time
+from api.asistente.configuracion import entero
 
 CLAVE = 'asisyou_contexto'
-DURACION = 30 * 60
+DURACION = entero('ASISYOU_CONTEXTO_SEGUNDOS', 30 * 60)
 
 
 def cargar_contexto(sesion, estudiante_id, ahora=None):

@@ -1,8 +1,8 @@
 """Pruebas del contexto y las rutas sin PostgreSQL ni Ollama."""
 import unittest
 from types import SimpleNamespace as NS
-from .contexto import cargar_contexto, guardar_contexto, CLAVE, DURACION
-from .conversacion import conversar
+from api.asistente.conversacion.contexto import cargar_contexto, guardar_contexto, CLAVE, DURACION
+from api.asistente.conversacion.flujo import conversar
 
 
 def curso(pk, nombre, codigo, seccion='001'):

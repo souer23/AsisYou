@@ -1,6 +1,6 @@
 """Adaptador documental PostgreSQL del prototipo AsisYou."""
 from .models import FragmentoDocumento
-from .asistente.recuperacion_documental import terminos, ordenar_fragmentos
+from .asistente.documental.recuperacion import terminos, ordenar_fragmentos
 
 
 def extraer_palabras_clave(pregunta):

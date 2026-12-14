@@ -1,18 +1,13 @@
 """Consultas específicas sobre inscripciones previamente autorizadas."""
-from collections import Counter
 from functools import partial
-from ..calculos import calcular_notas
-from ..asistencia_calculos import calcular_asistencia
-from ..models import Clase, Asistencia
-from .detalles import nota_necesaria, asistencia_detallada, faltas_registradas
+from api.asistencia_calculos import calcular_asistencia
+from api.asistente.academico.proveedor_datos import registros_asistencia
+from api.asistente.academico.resultados import consultar_nota_necesaria
+from api.asistente.academico.detalles import asistencia_detallada, faltas_registradas
 
 
 def _unir(textos):
     return '\n\n'.join(textos) or 'No encontré asignaturas inscritas.'
-
-
-def consultar_nota_necesaria(inscripciones):
-    return _unir(nota_necesaria(i.seccion.asignatura.nombre, calcular_notas(i)) for i in inscripciones)
 
 
 def consultar_proyeccion(inscripciones, detalle):
@@ -23,10 +18,7 @@ def consultar_faltas(inscripciones):
     textos = []
     for ins in inscripciones:
         # No inferir que no hay faltas solo porque no se exige asistencia mínima.
-        clases = Clase.objects.filter(seccion=ins.seccion, estado='REALIZADA')
-        realizadas = clases.count()
-        estados = Counter(Asistencia.objects.filter(inscripcion=ins, clase__in=clases)
-                          .values_list('estado', flat=True))
+        realizadas, estados = registros_asistencia(ins)
         presentes = estados.pop('PRESENTE', 0)
         ausentes = estados.pop('AUSENTE', 0)
         justificadas = estados.pop('JUSTIFICADA', 0)

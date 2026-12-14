@@ -1,12 +1,12 @@
 """Resuelve alcance y aclaraciones sin acceder directamente a Django ni Ollama."""
 import re
 from collections import Counter
-from .enrutador import interpretar_directo, ALCANCES_GENERALES
-from .identificacion import normalizar_texto, resolver_asignatura, etiqueta
-from .respuestas import saludar, fuera_de_alcance
-from .detalles import detectar_detalle, DETALLES
-from .privacidad import consulta_ajena, MENSAJE_PRIVACIDAD
-from .recuperacion_documental import consulta_documental_explicita
+from api.asistente.conversacion.enrutador import interpretar_directo, ALCANCES_GENERALES
+from api.asistente.conversacion.identificacion import normalizar_texto, resolver_asignatura, etiqueta
+from api.asistente.respuestas import saludar, fuera_de_alcance
+from api.asistente.academico.detalles import detectar_detalle, DETALLES
+from api.asistente.conversacion.privacidad import consulta_ajena, MENSAJE_PRIVACIDAD
+from api.asistente.documental.recuperacion import consulta_documental_explicita
 
 OPERACIONES = {'NOTAS', 'PROMEDIO', 'ASISTENCIA', 'EVALUACIONES'}
 AFIRMACIONES = {'si', 'si ese', 'si esa', 'si correcto', 'correcto', 'exacto', 'asi es', 'si por favor'}

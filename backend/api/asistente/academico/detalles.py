@@ -1,7 +1,7 @@
 """Subtipos de consulta y presentación de resultados calculados por Django."""
 import re
-from .identificacion import normalizar_texto
-from .respuestas import formato_nota, formato_porcentaje
+from api.asistente.conversacion.identificacion import normalizar_texto
+from api.asistente.respuestas import formato_nota, formato_porcentaje
 
 DETALLES = {'PROMEDIO': {'NOTA_NECESARIA'}, 'ASISTENCIA': {'FALTAS', 'MARGEN', 'PROYECCION'}}
 

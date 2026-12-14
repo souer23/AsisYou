@@ -1,9 +1,9 @@
-"""Pruebas sin base de datos ni Ollama: python -m unittest api.asistente.test_identificacion"""
+"""Pruebas sin base de datos ni Ollama: python -m unittest api.asistente.tests.test_identificacion"""
 import unittest
 from types import SimpleNamespace as NS
-from .identificacion import resolver_asignatura, mensaje_coincidencia
-from .enrutador import interpretar_directo
-from .respuestas import saludar
+from api.asistente.conversacion.identificacion import resolver_asignatura, mensaje_coincidencia
+from api.asistente.conversacion.enrutador import interpretar_directo
+from api.asistente.respuestas import saludar
 
 
 def ins(nombre, codigo, seccion='001'):
