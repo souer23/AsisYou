@@ -4,7 +4,8 @@ from api.asistente.conversacion.identificacion import normalizar_texto
 from api.asistente.academico.proveedor_datos import inscripciones_activas
 from api.simulaciones import responder_simulacion
 from api.asistente.ia.operaciones import interpretar_simulacion, responder_reglamento
-from api.asistente.academico.avisos import consultar_avisos, consultar_avisos_importantes
+from api.asistente.academico.avisos import consultar_avisos, consultar_avisos_importantes, ResultadoAvisos, detalle_aviso
+from api.asistente.conversacion.privacidad import consulta_ajena
 from api.asistente.academico.consultas import consultar_asistencia, consultar_notas
 from api.asistente.academico.resultados import consultar_promedio, consultar_evaluaciones
 from api.asistente.academico.simulacion_contextual import resolver_simulacion, ramo_pendiente
@@ -65,6 +66,11 @@ def responder_chat(estudiante, mensaje, sesion=None, *, incluir_fuentes=False):
                 tipo_generacion = 'SIMULACION'
             return respuesta
 
+        detalle = None if consulta_ajena(mensaje) else detalle_aviso(mensaje, contexto, inscripciones)
+        if detalle is not None:
+            if sesion is not None:
+                guardar_contexto(sesion, estudiante.pk, contexto)
+            return {'reply': detalle, 'fuentes': []} if incluir_fuentes else detalle
         ramo = ramo_pendiente(mensaje, contexto, inscripciones)
         if ramo is not None:
             respuesta = simular(estudiante, mensaje, {'asignatura': ramo.seccion.asignatura.nombre,
@@ -78,6 +84,8 @@ def responder_chat(estudiante, mensaje, sesion=None, *, incluir_fuentes=False):
                                          {k: envolver(f) for k,f in detalles.items()}, consultar_documento=consultar_documento)
             if contexto_simulacion is not None:
                 nuevo = contexto_simulacion
+        if isinstance(respuesta, ResultadoAvisos):
+            nuevo = {**nuevo, 'avisos_ids': [a['id'] for a in respuesta.registros]}
         if sesion is not None:
             guardar_contexto(sesion, estudiante.pk, nuevo)
         if ejecutada:

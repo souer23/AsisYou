@@ -4,7 +4,7 @@ from collections import Counter
 from api.asistente.conversacion.enrutador import interpretar_directo, ALCANCES_GENERALES
 from api.asistente.conversacion.identificacion import normalizar_texto, resolver_asignatura, etiqueta
 from api.asistente.respuestas import saludar, fuera_de_alcance
-from api.asistente.conversacion.cortesia import responder_cortesia
+from api.asistente.conversacion.cortesia import responder_cortesia, respuesta_social
 from api.asistente.academico.detalles import detectar_detalle, DETALLES
 from api.asistente.conversacion.privacidad import consulta_ajena, MENSAJE_PRIVACIDAD
 from api.asistente.documental.recuperacion import consulta_documental_explicita
@@ -209,6 +209,9 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
             return 'No pude interpretar esa consulta. ¿Puedes plantearla indicando qué necesitas saber?', contexto
 
     intencion, alcance, mencion = datos['intencion'], datos['alcance'], datos['asignatura']
+    social = respuesta_social(estudiante.usuario, intencion, contexto)
+    if social is not None:
+        return social
     detalle_actual = detectar_detalle(mensaje, intencion) or datos.get('detalle')
     if not detalle_actual and re.fullmatch(r'y (?:en|de) .+', texto) and not re.search(r' (?:como|que tal) (?:ando|voy|estoy)$', texto) and intencion == contexto.get('intencion'):
         detalle_actual = contexto.get('detalle')

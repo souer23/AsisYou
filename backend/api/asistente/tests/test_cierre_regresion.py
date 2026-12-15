@@ -39,7 +39,7 @@ class AvisosTests(unittest.TestCase):
         self.resultado=ResultadoAvisos('original',self.registros,3,True)
     def generar(self,items):
         with patch('api.asistente.ia.generacion.llamar_ollama',return_value=json.dumps({'resumenes':items})):
-            with medir_solicitud() as m: r=generar_respuesta('avisos importantes?',self.resultado,tipo='AVISOS')
+            with medir_solicitud() as m: r=generar_respuesta('resume avisos importantes',self.resultado,tipo='AVISOS')
         return r,m
     def test_conteo_y_resumen(self):
         r,m=self.generar([dict(id=1,resumen='Revisa la nota del proyecto.'),dict(id=2,resumen='Consulta tus notas.'),dict(id=3,resumen='Entrega el 23 de octubre.')]);self.assertTrue(r.startswith('Tienes 3 avisos de prioridad alta.'));self.assertEqual(m['generacion'],'generada');self.assertIn('Revisión (Bases de Datos; prioridad alta)',r)

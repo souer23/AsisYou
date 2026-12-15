@@ -1,6 +1,7 @@
 """Compatibilidad de simulaciones y RAG con el cliente de Ollama compartido."""
 import json
 from api.asistente.configuracion import entero, institucion
+from api.asistente.academico.ordinales import ordinales_mencionados, posicion_evaluacion
 from api.asistente.ia.cliente import MODELO, OLLAMA_URL, llamar_ollama
 
 INTENCIONES = {'NOTAS', 'PROMEDIO', 'ASISTENCIA', 'SIMULACION', 'REGLAMENTO', 'OTRA'}
@@ -12,7 +13,7 @@ Analiza preguntas de estudiantes sobre notas hipotéticas.
 Extrae asignatura y notas (lista de evaluaciones y notas hipotéticas).
 Devuelve solamente un objeto JSON con esta estructura:
 {"asignatura":"Bases de Datos","notas":[{"evaluacion":"Proyecto","nota":"7.0"}]}
-No calcules promedios. No inventes notas ni evaluaciones.
+No calcules promedios. No inventes notas ni evaluaciones. Si el estudiante dice la tercera nota, segunda evaluación o nota número 4, conserva literalmente esa referencia ordinal en evaluacion; no adivines su nombre.
 Si no se menciona asignatura, utiliza null.
 Si no se especifica una evaluación, devuelve notas [].
 Una pregunta puede mencionar varias evaluaciones. Usa punto decimal en las notas.'''
@@ -24,7 +25,14 @@ Una pregunta puede mencionar varias evaluaciones. Usa punto decimal en las notas
         return None
     try:
         resultado = json.loads(texto)
-        return resultado if isinstance(resultado, dict) and isinstance(resultado.get('notas'), list) else None
+        if not isinstance(resultado, dict) or not isinstance(resultado.get('notas'), list):
+            return None
+        ordinales = ordinales_mencionados(mensaje)
+        if ordinales:
+            extraidos = [posicion_evaluacion(item.get('evaluacion')) for item in resultado['notas'] if isinstance(item, dict)]
+            if sorted(ordinales) != sorted(n for n in extraidos if n is not None):
+                return None  # No adivinar una evaluación diferente de la solicitada.
+        return resultado
     except ValueError:
         return None
 

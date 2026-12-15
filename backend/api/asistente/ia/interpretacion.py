@@ -5,7 +5,8 @@ from api.asistente.conversacion.identificacion import normalizar_texto
 from api.asistente.academico.detalles import DETALLES
 
 INTENCIONES = {'NOTAS', 'PROMEDIO', 'ASISTENCIA', 'EVALUACIONES', 'AVISOS', 'SIMULACION',
-               'ACLARACION', 'INSCRIPCION', 'PRIVACIDAD', 'REGLAMENTO', 'OTRA'}
+               'ACLARACION', 'INSCRIPCION', 'PRIVACIDAD', 'REGLAMENTO', 'OTRA',
+               'SALUDO', 'DESPEDIDA', 'AGRADECIMIENTO', 'ESTADO'}
 ALCANCES = {'ESPECIFICO', 'GENERAL', 'CONTEXTUAL', 'IMPLICITO'}
 ESQUEMA = {
     'type': 'object',
@@ -28,7 +29,7 @@ def validar_interpretacion(datos, mensaje):
         return None
     if not isinstance(alcance, str) or alcance not in ALCANCES:
         return None
-    if intencion in {'PRIVACIDAD', 'REGLAMENTO'}:
+    if intencion in {'PRIVACIDAD', 'REGLAMENTO', 'SALUDO', 'DESPEDIDA', 'AGRADECIMIENTO', 'ESTADO'}:
         return {'intencion': intencion, 'alcance': 'IMPLICITO', 'asignatura': None}
     mencion = datos.get('asignatura')
     if mencion is not None:
@@ -52,25 +53,11 @@ def validar_interpretacion(datos, mensaje):
 
 
 def interpretar_consulta(mensaje, contexto):
-    instrucciones = '''Eres un extractor de consultas académicas. Devuelve solo JSON con:
-{"intencion":"NOTAS|PROMEDIO|ASISTENCIA|EVALUACIONES|AVISOS|SIMULACION|ACLARACION|INSCRIPCION|PRIVACIDAD|REGLAMENTO|OTRA",
- "alcance":"ESPECIFICO|GENERAL|CONTEXTUAL|IMPLICITO", "asignatura":null, "detalle":null}
-NOTAS: calificaciones individuales. PROMEDIO: promedio o nota necesaria.
-ASISTENCIA: asistencia, faltas o proyección. Detalle FALTAS si pregunta por ausencias pasadas; MARGEN si pregunta cuántas puede faltar; PROYECCION si pregunta el máximo asistiendo a todas. PROMEDIO: detalle NOTA_NECESARIA si pide la nota requerida. En otras consultas detalle=null. EVALUACIONES: preguntas sobre evaluaciones, pruebas, fechas, evaluaciones futuras o pendientes sin nota (aunque no diga pendientes).
-AVISOS: consulta de avisos o notificaciones del portal. Detalle IMPORTANTE si solicita avisos importantes o urgentes. Sin ramo explícito usa GENERAL; si pide avisos de la universidad usa GENERAL y asignatura=null. No interpreta correos ni predice riesgo académico. Si la pregunta no especifica si quiere notas o asistencia, OTRA; si pide la nota necesaria para aprobar, PROMEDIO NOTA_NECESARIA.
-SIMULACION: propone calificaciones hipotéticas. ACLARACION: corrige o selecciona un ramo de una pregunta anterior.
-INSCRIPCION: afirma o consulta si cursa una asignatura. PRIVACIDAD: pide datos académicos de otra persona, incluso mencionando su nombre. REGLAMENTO: normas, procedimientos, plazos, cómo justificar una falta, trámites y solicitudes institucionales; no confundir con datos personales de asistencia o notas. Para REGLAMENTO asignatura=null y alcance GENERAL. OTRA: otras preguntas.
-ESPECIFICO: menciona un ramo. GENERAL: pide todos o información en general.
-CONTEXTUAL: continuación clara del tema anterior. IMPLICITO: no indica alcance ni continuación clara.
-Copia literalmente solo el fragmento del nombre/código escrito en el mensaje, incluso con errores.
-Si dice esa materia, ese ramo, esa asignatura o el ramo anterior, usa alcance CONTEXTUAL y asignatura=null. Si solo pide cuánto promedio tiene o lleva, detalle=null, aunque antes haya preguntado por aprobación. Si pide cuánto necesita para pasar o aprobar, detalle=NOTA_NECESARIA. Si pregunta qué pasa si falta a una prueba por enfermedad, REGLAMENTO.
-Si no menciona un ramo, asignatura=null y alcance GENERAL, IMPLICITO o CONTEXTUAL; nunca ESPECIFICO. No copies un ramo del contexto. Ejemplo: "qué evaluaciones tengo" -> {"intencion":"EVALUACIONES","alcance":"GENERAL","asignatura":null,"detalle":null}.
-Distingue la persona de una asignatura: "qué notas tiene Tomás" es PRIVACIDAD; "qué notas tengo yo" es NOTAS GENERAL.
-"puedo faltar a otra clase" es ASISTENCIA MARGEN, IMPLICITO, asignatura=null.
-"tengo alguna evaluacion pendiente" es EVALUACIONES GENERAL, asignatura=null.
-"y si me saco un 7 en el proyecto" es SIMULACION CONTEXTUAL, asignatura=null.
-No copies expresiones como "yo", "otra clase", "alguna evaluación" o "el proyecto" como asignatura.
-Una pregunta nueva tiene prioridad sobre una aclaración anterior. No inventes datos, no respondas la pregunta.'''
+    instrucciones = '''Clasifica la consulta de AsisYou; no la respondas. Devuelve JSON según el esquema.
+NOTAS: notas individuales. PROMEDIO: promedio, o NOTA_NECESARIA si pregunta cuánto necesita para aprobar. ASISTENCIA: asistencia personal; detalle FALTAS (pasadas), MARGEN (cuántas puede faltar), PROYECCION (asistiendo a todas). EVALUACIONES: pruebas, fechas y pendientes de calificación.
+AVISOS: comunicaciones del portal; IMPORTANTE si pide urgentes. Sin ramo explícito, GENERAL. SIMULACION: notas hipotéticas. INSCRIPCION: si cursa un ramo. ACLARACION: selecciona o corrige un ramo de una pregunta anterior.
+PRIVACIDAD: solicita datos de otra persona. REGLAMENTO: normas, trámites, justificaciones, plazos, enfermedad en una prueba. OTRA: fuera de alcance o consulta ambigua. SALUDO, ESTADO, AGRADECIMIENTO y DESPEDIDA solo si el mensaje es puramente social. Si incluye una consulta académica, clasifica esa consulta.
+ESPECIFICO: copia literalmente el nombre/código del ramo del mensaje, incluso con errores. GENERAL: todos o en general. CONTEXTUAL: continuación clara (ese ramo, y en...). IMPLICITO: alcance no indicado. Si no menciona ramo, asignatura=null; nunca copies el ramo anterior. No uses yo, proyecto, otra clase ni evaluación como ramo. Detalle=null si no corresponde. Una pregunta nueva tiene prioridad.'''
     texto = llamar_ollama([
         {'role': 'system', 'content': instrucciones},
         {'role': 'user', 'content': json.dumps({'contexto': contexto, 'mensaje': mensaje}, ensure_ascii=False)}

@@ -54,6 +54,5 @@ class DocumentosPortalTests(TestCase):
         self.assertEqual(r['Content-Type'], 'application/pdf')
         self.assertIn('inline', r['Content-Disposition'])
         self.assertTrue(b''.join(r.streaming_content).startswith(b'%PDF'))
-        r.close()
         self.assertEqual(self.client.get(self.url(self.inactivo)).status_code, 404)
         self.assertEqual(self.client.get(self.url(self.inseguro)).status_code, 404)

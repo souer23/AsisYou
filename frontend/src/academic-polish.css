@@ -100,3 +100,11 @@
   .app-shell .chat-header-actions button { min-height: 36px; }
   .app-shell .chat-composer { padding-bottom: max(9px, env(safe-area-inset-bottom)); }
 }
+
+/* Bloque 3: integrar las sugerencias en el fondo del chat. */
+.app-shell .chat-messages .suggestions--integrated,
+:root[data-theme='dark'] .app-shell .chat-messages .suggestions--integrated {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}

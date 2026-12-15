@@ -4,6 +4,7 @@ import unicodedata
 from .models import Inscripcion, Evaluacion, Nota
 from .calculos import calcular_notas
 from .llm import interpretar_simulacion
+from .asistente.academico.ordinales import seleccionar_evaluacion
 
 
 def normalizar(texto):
@@ -64,7 +65,7 @@ def responder_simulacion(estudiante, mensaje, datos=None):
     evaluaciones = list(
         Evaluacion.objects.filter(
             seccion=inscripcion.seccion
-        ).exclude(tipo="RECUPERACION")
+        ).exclude(tipo="RECUPERACION").order_by("fecha", "id")
     )
 
     ids_con_nota_real = set(
@@ -85,20 +86,7 @@ def responder_simulacion(estudiante, mensaje, datos=None):
         if not isinstance(nombre, str) or not nombre.strip():
             return "Debes indicar qué evaluación quieres simular."
 
-        buscada = normalizar(nombre)
-
-        # Primero buscar coincidencia exacta.
-        encontradas = [
-            e for e in evaluaciones
-            if normalizar(e.nombre) == buscada
-        ]
-
-        # Permitir "examen" si solo existe "Examen final".
-        if not encontradas:
-            encontradas = [
-                e for e in evaluaciones
-                if buscada in normalizar(e.nombre)
-            ]
+        encontradas = seleccionar_evaluacion(nombre, evaluaciones, normalizar)
 
         if len(encontradas) != 1:
             return (
