@@ -91,7 +91,15 @@ No presentes una regla general como dato personal del estudiante.'''
             return {'respuesta': sin_dato, 'fuentes': []}
         if len(respuesta) > 8000 or not _valores(NUMERO, respuesta) <= _valores(NUMERO, ' '.join(fragmentos[i-1].contenido for i in ids)):
             raise ValueError('cifras no sustentadas por los fragmentos seleccionados')
-        fuentes = [{'documento':fragmentos[i-1].documento.titulo,'fragmento':fragmentos[i-1].orden} for i in dict.fromkeys(ids)]
+        fuentes = []
+        for i in dict.fromkeys(ids):
+            fragmento = fragmentos[i-1]
+            fuente = {'documento': fragmento.documento.titulo, 'fragmento': fragmento.orden}
+            # El ID se obtiene del registro recuperado, nunca de la salida del LLM.
+            documento_id = getattr(fragmento.documento, 'pk', None)
+            if type(documento_id) is int:
+                fuente['documento_id'] = documento_id
+            fuentes.append(fuente)
     except (ValueError,TypeError,KeyError):
         registrar_generacion('respaldo_validacion')
         return {'respuesta': sin_dato, 'fuentes': []}

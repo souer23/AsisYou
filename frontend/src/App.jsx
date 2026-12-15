@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import ChatWidget from './components/ChatWidget'
 import AvisosPanel from './components/AvisosPanel'
+import DocumentosPanel from './components/DocumentosPanel'
 import Icon from './components/Icon'
 import ThemeToggle from './components/ThemeToggle'
 import { colorAsignatura, NotaVisual, AvanceNotas, AsistenciaVisual } from './components/AcademicIndicators'
@@ -19,6 +20,7 @@ const navItems = [
   { id: 'asistencia', label: 'Asistencia', icon: 'attendance' },
   { id: 'evaluaciones', label: 'Evaluaciones', icon: 'calendar' },
   { id: 'avisos', label: 'Avisos', icon: 'bell' },
+  { id: 'reglamentos', label: 'Reglamentos', icon: 'document' },
 ]
 
 function etiquetaPeriodo(periodo) {
@@ -528,6 +530,8 @@ function App({ onLogout }) {
                 </div>
               )}
             </section>
+          ) : activeNav === 'reglamentos' ? (
+            <DocumentosPanel />
           ) : (
             <AvisosPanel avisos={avisos} cargando={!perfil && !errorPerfil} error={errorPerfil} />
           )}

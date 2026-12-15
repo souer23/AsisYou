@@ -4,6 +4,7 @@ from collections import Counter
 from api.asistente.conversacion.enrutador import interpretar_directo, ALCANCES_GENERALES
 from api.asistente.conversacion.identificacion import normalizar_texto, resolver_asignatura, etiqueta
 from api.asistente.respuestas import saludar, fuera_de_alcance
+from api.asistente.conversacion.cortesia import responder_cortesia
 from api.asistente.academico.detalles import detectar_detalle, DETALLES
 from api.asistente.conversacion.privacidad import consulta_ajena, MENSAJE_PRIVACIDAD
 from api.asistente.documental.recuperacion import consulta_documental_explicita
@@ -132,6 +133,9 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
         return 'Listo, podemos empezar una nueva consulta. ¿En qué te ayudo?', {}
     if consulta_ajena(mensaje):
         return MENSAJE_PRIVACIDAD, {}
+    cortesia = responder_cortesia(estudiante.usuario, mensaje, contexto)
+    if cortesia is not None:
+        return cortesia
     if consultar_documento and consulta_documental_explicita(mensaje) and (interpretar_directo(texto) or (None, None))[0] != 'AVISOS':
         return consultar_documento(mensaje), {'intencion': 'REGLAMENTO'}
     datos = _directa(texto, anterior)
@@ -141,8 +145,6 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
         return saludar(nombre), contexto
     if datos and datos['intencion'] == 'AGRADECIMIENTO':
         return f'¡De nada, {nombre}! Estoy aquí para ayudarte con tus consultas académicas.' if nombre else '¡De nada! Estoy aquí para ayudarte.', contexto
-    if texto in {'chao', 'adios', 'hasta luego', 'nos vemos'}:
-        return '¡Hasta luego! Mucho éxito con tus estudios.', {}
 
     # Una consulta explícita nueva tiene prioridad sobre las aclaraciones.
     if datos is None and p and anterior in OPERACIONES | {'INSCRIPCION'}:

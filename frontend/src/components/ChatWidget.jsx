@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { sendMessage } from '../services/api'
 import './ChatWidget.css'
 import Icon from './Icon'
+import { enlaceDocumento } from './DocumentosPanel'
 import Asisyou from '../assets/Asisyou.png';
 
 const welcomeMessage = {
@@ -144,7 +145,7 @@ function ChatWidget({ nombreEstudiante, isOpen, setIsOpen }) {
                     <details style={{ marginTop: 8, fontSize: 11, overflowWrap: 'anywhere' }}>
                       <summary>Fuentes indicadas por AsisYou ({item.fuentes.length})</summary>
                       <ul style={{ paddingLeft: 18, margin: '6px 0' }}>
-                        {item.fuentes.map((fuente, i) => <li key={`${fuente.documento}-${fuente.fragmento}-${i}`}>{fuente.documento} · Fragmento {fuente.fragmento}</li>)}
+                        {item.fuentes.map((fuente, i) => <li key={`${fuente.documento}-${fuente.fragmento}-${i}`}>{enlaceDocumento(fuente.documento_id) ? <a className="fuente-documental" href={enlaceDocumento(fuente.documento_id)} target="_blank" rel="noopener noreferrer">{fuente.documento}</a> : fuente.documento} · Fragmento {fuente.fragmento}</li>)}
                       </ul>
                     </details>
                   )}

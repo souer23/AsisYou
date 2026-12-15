@@ -1,5 +1,6 @@
 // Iconos lineales del portal. Sin fuentes de iconos ni dependencias externas.
 const paths = {
+  document: <><path d="M14 3H5v18h14V8l-5-5Z M14 3v6h5 M8 13h8 M8 17h6" /></>,
   home: <><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" /></>,
   book: <><path d="M12 6C9 3 5 3 2 4v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-3-1-7-1-10 2zM12 6v15" /></>,
   grades: <><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h3"/></>,
