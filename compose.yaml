@@ -38,6 +38,7 @@ services:
       DJANGO_SETTINGS_MODULE: config.docker_settings
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Ejecuta python docker/preparar_env.py}
       DJANGO_DEBUG: "false"
+      DJANGO_PUBLIC_HTTPS: ${DJANGO_PUBLIC_HTTPS:-false}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
       DB_NAME: ${DB_NAME:-asisyou_db}
       DB_USER: ${DB_USER:-asisyou_user}
