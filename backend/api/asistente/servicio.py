@@ -70,6 +70,7 @@ def responder_chat(estudiante, mensaje, sesion=None, *, incluir_fuentes=False):
         if detalle is not None:
             if sesion is not None:
                 guardar_contexto(sesion, estudiante.pk, contexto)
+            depurar_llm('respuesta_entregada', respuesta=detalle)
             return {'reply': detalle, 'fuentes': []} if incluir_fuentes else detalle
         ramo = ramo_pendiente(mensaje, contexto, inscripciones)
         if ramo is not None:

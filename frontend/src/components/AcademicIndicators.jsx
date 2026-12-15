@@ -1,9 +1,12 @@
 // Identidad visual estable por código de asignatura; no depende del orden de la lista.
-const PALETA = ['blue', 'violet', 'teal', 'slate', 'rose', 'orange']
+const PALETA = ['blue', 'violet', 'teal', 'slate', 'rose', 'orange', 'amber', 'lime']
+const COLORES_CATALOGO = new Map(Object.entries({
+  BDD101: 'blue', ING101: 'violet', PRO201: 'rose', RED201: 'orange',
+  GES201: 'slate', SEG201: 'amber', SIS201: 'teal', TEL201: 'lime',
+}))
 export function colorAsignatura(codigo) {
   const key = String(codigo ?? '').trim().toUpperCase()
-  if (key === 'BDD101') return 'blue'
-  if (key === 'ING101') return 'violet'
+  if (COLORES_CATALOGO.has(key)) return COLORES_CATALOGO.get(key)
   let hash = 0
   for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
   return PALETA[hash % PALETA.length]
@@ -13,6 +16,12 @@ function numero(valor) {
   if (valor == null || String(valor).trim() === '') return null
   const n = Number(String(valor).replace(',', '.').replace('%', ''))
   return Number.isFinite(n) ? n : null
+}
+
+// Solo presentación: no altera los valores usados por los cálculos.
+export function porcentajeVisual(valor, vacio = '—') {
+  const n = numero(valor)
+  return n === null ? vacio : `${n.toLocaleString('es-CL', { maximumFractionDigits: 2 })}%`
 }
 
 export function NotaVisual({ valor, minimo = 4, vacio = '—' }) {

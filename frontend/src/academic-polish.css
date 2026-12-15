@@ -108,3 +108,11 @@
   border: 0;
   box-shadow: none;
 }
+
+/* Ocho asignaturas del escenario de demostración: identidad visual estable. */
+.app-shell .subject-symbol--amber { background: #fff1c2; color: #79570b; border-color: #e6d18a; }
+.app-shell .subject-symbol--lime { background: #e8f3d2; color: #47651e; border-color: #cbdf9f; }
+:root[data-theme='dark'] .app-shell .subject-symbol--amber { background: #50451d; color: #f6df8a; border-color: #796731; }
+:root[data-theme='dark'] .app-shell .subject-symbol--lime { background: #354c25; color: #d1eea6; border-color: #56713a; }
+.app-shell .summary-card { min-width: 0; }
+.app-shell .summary-value { overflow-wrap: anywhere; }

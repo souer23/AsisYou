@@ -4,7 +4,7 @@ import AvisosPanel from './components/AvisosPanel'
 import DocumentosPanel from './components/DocumentosPanel'
 import Icon from './components/Icon'
 import ThemeToggle from './components/ThemeToggle'
-import { colorAsignatura, NotaVisual, AvanceNotas, AsistenciaVisual } from './components/AcademicIndicators'
+import { colorAsignatura, NotaVisual, AvanceNotas, AsistenciaVisual, porcentajeVisual } from './components/AcademicIndicators'
 import { obtenerPerfil } from './services/api'
 import './App.css'
 import imagenUTMs from './assets/logo-utm.png'
@@ -239,7 +239,7 @@ function App({ onLogout }) {
                   </div>
 
                   <div className="summary-value">
-                    {perfil?.asistencia_general ?? '—'}
+                    {porcentajeVisual(perfil?.asistencia_general)}
                   </div>
 
                   <div className="summary-foot">
@@ -371,7 +371,7 @@ function App({ onLogout }) {
                           {subject.codigo} · Sección {subject.seccion}
                         </span>
                         <span>
-                          Asistencia: {subject.asistencia ?? 'No disponible'}
+                          Asistencia: {porcentajeVisual(subject.asistencia, 'No disponible')}
                         </span>
                         <AvanceNotas asignatura={subject} />
                       </div>
@@ -461,7 +461,7 @@ function App({ onLogout }) {
                       </div>
 
                       <div className="subject-grade">
-                        <strong>{item.porcentaje_actual != null ? `${Number(String(item.porcentaje_actual).replace(',', '.')).toLocaleString('es-CL', { maximumFractionDigits: 2 })}%` : '—'}</strong>
+                        <strong>{porcentajeVisual(item.porcentaje_actual)}</strong>
                         <span>Asistencia actual</span>
                       </div>
                     </article>

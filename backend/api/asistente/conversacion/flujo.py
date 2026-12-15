@@ -203,6 +203,8 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
             return por_mencion(anterior, texto)
 
     detalle_actual = None
+    if datos is None and not p and texto in AFIRMACIONES:
+        return 'Entendido. ¿Qué más quieres consultar?', contexto
     # Una petición de confirmación vuelve a consultar el ramo autorizado.
     if not p and ultima and anterior in OPERACIONES and texto in {
             'seguro', 'segura', 'estas seguro', 'estas segura', 'de verdad', 'en serio', 'realmente', 'confirmame', 'puedes confirmarlo'}:
