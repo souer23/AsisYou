@@ -7,7 +7,7 @@ from api.asistente.ia.operaciones import interpretar_simulacion, responder_regla
 from api.asistente.academico.avisos import consultar_avisos, consultar_avisos_importantes, ResultadoAvisos, detalle_aviso
 from api.asistente.conversacion.privacidad import consulta_ajena
 from api.asistente.academico.consultas import consultar_asistencia, consultar_notas
-from api.asistente.academico.resultados import consultar_promedio, consultar_evaluaciones
+from api.asistente.academico.resultados import consultar_promedio, consultar_evaluaciones, consultar_nota_necesaria
 from api.asistente.academico.simulacion_contextual import resolver_simulacion, ramo_pendiente
 from api.asistente.academico.consultas_detalle import OPERACIONES_DETALLE
 from api.asistente.conversacion.contexto import cargar_contexto, guardar_contexto
@@ -46,7 +46,7 @@ def responder_chat(estudiante, mensaje, sesion=None, *, incluir_fuentes=False):
                     respuesta = funcion(seleccion, incluir_fechas_pasadas=fechas)
                 else:
                     respuesta = funcion(seleccion, **kwargs)
-                tipo_generacion = "PROMEDIO" if funcion is consultar_promedio else "AVISOS" if funcion in (consultar_avisos, consultar_avisos_importantes) else None
+                tipo_generacion = "PROMEDIO" if funcion in (consultar_promedio, consultar_nota_necesaria) else "AVISOS" if funcion in (consultar_avisos, consultar_avisos_importantes) else None
                 ejecutada = True
                 nombres = [] if tipo_generacion == "AVISOS" else [i.seccion.asignatura.nombre for i in seleccion]
                 return respuesta
@@ -89,6 +89,9 @@ def responder_chat(estudiante, mensaje, sesion=None, *, incluir_fuentes=False):
         if sesion is not None:
             guardar_contexto(sesion, estudiante.pk, nuevo)
         if ejecutada:
-            respuesta = generar_respuesta(mensaje, respuesta, nombres, tipo=tipo_generacion)
+            # No mezclar promedios/requisitos de distintos ramos en un único texto libre.
+            # La respuesta de Django ya separa correctamente los resultados por ramo.
+            if tipo_generacion != 'PROMEDIO' or len(nombres) <= 1:
+                respuesta = generar_respuesta(mensaje, respuesta, nombres, tipo=tipo_generacion)
         depurar_llm('respuesta_entregada', respuesta=respuesta)
         return {'reply': respuesta, 'fuentes': fuentes} if incluir_fuentes else respuesta

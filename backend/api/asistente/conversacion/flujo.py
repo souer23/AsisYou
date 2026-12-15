@@ -39,6 +39,20 @@ def _directa(texto, anterior):
                 if nueva and nueva[0] in OPERACIONES and nueva[1] is None:
                     return _datos(nueva[0], 'CONTEXTUAL')
                 return None  # La interpretación compleja corresponde al LLM.
+    # Preguntar por aprobar un ramo no equivale a pedir un listado de promedios.
+    # Reconocer referencias inequívocas; nunca convertir «el ramo» en un nombre.
+    requisito = re.fullmatch(
+        r'(?:que (?:nota |promedio )?(?:necesito|debo sacar)|cuanto necesito) (?:para|pa) (?:pasar|aprobar)(?: (.*))?', base)
+    if requisito:
+        ref = requisito.group(1) or ''
+        if ref in {'el ramo', 'la asignatura', 'la materia', 'el curso'} | REFERENCIAS or (not ref and continua):
+            return {**_datos('PROMEDIO', 'CONTEXTUAL'), 'detalle': 'NOTA_NECESARIA'}
+        if ref in ALCANCES_GENERALES:
+            return {**_datos('PROMEDIO', 'GENERAL'), 'detalle': 'NOTA_NECESARIA'}
+        ref = re.sub(r'^(?:el ramo|la asignatura|la materia|el curso)(?: de)? ', '', ref)
+        ref = re.sub(r'^(?:en|de) ', '', ref)
+        if ref:
+            return {**_datos('PROMEDIO', 'ESPECIFICO', ref), 'detalle': 'NOTA_NECESARIA'}
     directa = interpretar_directo(base)
     if directa:
         intencion, mencion = directa
@@ -236,7 +250,7 @@ def conversar(estudiante, mensaje, contexto, inscripciones, operaciones, interpr
         return '¿Qué asignatura quieres verificar?', _pendiente('ELEGIR', 'INSCRIPCION')
     if intencion not in OPERACIONES or intencion not in operaciones:
         return fuera_de_alcance(), {}
-    if mencion is not None and normalizar_texto(mencion) in REFERENCIAS:
+    if mencion is not None and normalizar_texto(mencion) in REFERENCIAS | {'el ramo', 'la asignatura', 'la materia', 'el curso'}:
         alcance, mencion = 'CONTEXTUAL', None
     if mencion is not None:
         return por_mencion(intencion, mencion)

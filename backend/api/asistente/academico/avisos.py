@@ -81,7 +81,7 @@ def detalle_aviso(mensaje, contexto, inscripciones):
     t = normalizar_texto(mensaje)
     m = re.fullmatch(r'(?:y )?(?:que dice|dime|muestrame|explicame|dame (?:el )?detalle de|quiero (?:ver|leer)|(?:mas )?detalle(?: de)?|hablame de) (?:el |la |del )?(?:aviso )?(.+)', t)
     if not m:
-        m = re.fullmatch(r'(?:el |la |aviso )?(primero|primer|primera|segundo|segunda|tercero|tercer|tercera|cuarto|cuarta|quinto|quinta|[1-5])', t)
+        m = re.fullmatch(r'(?:y )?(?:el |la |aviso )?(primero|primer|primera|segundo|segunda|tercero|tercer|tercera|cuarto|cuarta|quinto|quinta|[1-5])(?: aviso)?', t)
     if not m:
         return None
     ref = m[1]
