@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { sendMessage } from '../services/api'
 import './ChatWidget.css'
+import Icon from './Icon'
 import Asisyou from '../assets/Asisyou.png';
 
 const welcomeMessage = {
@@ -22,6 +23,7 @@ function ChatWidget({ nombreEstudiante }) {
   const [message, setMessage] = useState('')
   const [messages, setMessages] = useState([welcomeMessage])
   const [isLoading, setIsLoading] = useState(false)
+  const [esperaLarga, setEsperaLarga] = useState(false)
   const [error, setError] = useState('')
   const inputRef = useRef(null)
   const messagesEndRef = useRef(null)
@@ -33,6 +35,12 @@ function ChatWidget({ nombreEstudiante }) {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages, isLoading])
+
+  useEffect(() => {
+    if (!isLoading) return
+    const timer = window.setTimeout(() => setEsperaLarga(true), 8000)
+    return () => window.clearTimeout(timer)
+  }, [isLoading])
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -46,10 +54,14 @@ function ChatWidget({ nombreEstudiante }) {
     }])
     setMessage('')
     setError('')
+    setEsperaLarga(false)
     setIsLoading(true)
+    const inicio = performance.now()
 
     try {
       const { reply, fuentes } = await sendMessage(trimmedMessage, { conFuentes: true })
+      const restante = Math.max(0, 1000 - (performance.now() - inicio))
+      if (restante > 0) await new Promise(resolve => window.setTimeout(resolve, restante))
       setMessages((current) => [...current, {
         id: `${Date.now()}-assistant`,
         role: 'assistant',
@@ -67,6 +79,7 @@ function ChatWidget({ nombreEstudiante }) {
   async function reiniciarChat() {
     if (isLoading) return
     setError('')
+    setEsperaLarga(false)
     setIsLoading(true)
     try {
       await sendMessage('Nueva conversación')
@@ -104,13 +117,13 @@ function ChatWidget({ nombreEstudiante }) {
             </div>
             <div className="chat-header-copy"><strong>AsisYou</strong><span><i /> Asistente académico</span></div>
             <div className="chat-header-actions">
-              <button type="button" onClick={reiniciarChat} disabled={isLoading} aria-label="Nueva conversación" title="Nueva conversación">↻</button>
-              <button type="button" onClick={() => setIsExpanded((expanded) => !expanded)} aria-label={isExpanded ? 'Reducir chat' : 'Ampliar chat'} title={isExpanded ? 'Reducir' : 'Ampliar'}>{isExpanded ? '⤢' : '⛶'}</button>
-              <button type="button" onClick={() => setIsOpen(false)} aria-label="Cerrar chat" title="Cerrar">×</button>
+              <button type="button" onClick={reiniciarChat} disabled={isLoading} aria-label="Nueva conversación" title="Nueva conversación"><Icon name="refresh" size={19} /></button>
+              <button type="button" onClick={() => setIsExpanded((expanded) => !expanded)} aria-label={isExpanded ? 'Reducir chat' : 'Ampliar chat'} title={isExpanded ? 'Reducir' : 'Ampliar'}><Icon name={isExpanded ? 'shrink' : 'expand'} size={19} /></button>
+              <button type="button" onClick={() => setIsOpen(false)} aria-label="Cerrar chat" title="Cerrar"><Icon name="close" size={19} /></button>
             </div>
           </header>
 
-          <div className="chat-context"><span></span> Tu compañero para la vida universitaria</div>
+          <div className="chat-context">Consultas académicas y reglamentos</div>
 
           <div className="chat-messages" aria-live="polite">
             <div className="chat-day-label">HOY</div>
@@ -136,8 +149,8 @@ function ChatWidget({ nombreEstudiante }) {
             ))}
             {isLoading && (
               <div className="message-row message-row--assistant">
-                <span className="message-avatar">🤖</span>
-                <div className="message-bubble typing-bubble"><span /><span /><span /><small>AsisYou está pensando…</small></div>
+                <span className="message-avatar" aria-hidden="true"><img src={Asisyou} alt="" /></span>
+                <div className="message-bubble typing-bubble"><span /><span /><span /><small>{esperaLarga ? 'Procesando tu consulta…' : 'AsisYou está escribiendo…'}</small></div>
               </div>
             )}
             {error && <div className="chat-error" role="alert"><strong>No se pudo completar la solicitud.</strong><span>{error}</span><button type="button" onClick={() => setError('')}>Cerrar</button></div>}
@@ -168,7 +181,7 @@ function ChatWidget({ nombreEstudiante }) {
               rows={1}
               disabled={isLoading}
             />
-            <button className="send-button" type="submit" disabled={!message.trim() || isLoading} aria-label="Enviar mensaje">↑</button>
+            <button className="send-button" type="submit" disabled={!message.trim() || isLoading} aria-label="Enviar mensaje"><Icon name="send" size={21} /></button>
             <div className="composer-footnote">AsisYou puede cometer errores. Verifica la información importante.</div>
           </form>
         </section>

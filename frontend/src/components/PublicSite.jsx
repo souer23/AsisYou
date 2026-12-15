@@ -3,6 +3,8 @@ import { iniciarSesion, consultarSesion, cerrarSesion } from '../services/auth'
 import imagenUTMs from '../assets/logo-utm.png'
 import frontUTM from '../assets/FrontUTMS.jpg'
 import './PublicSite.css'
+import Icon from './Icon'
+import ThemeToggle from './ThemeToggle'
 
 // Navegación hash para mantener el portal sin dependencias adicionales.
 function rutaActual() {
@@ -41,6 +43,7 @@ function InicioPublico() {
             <LogoUTM />
           </a>
           <nav className="utm-navegacion" aria-label="Navegación principal">
+            <ThemeToggle />
             <button type="button" className="utm-enlace-texto" onClick={irSobreNosotros}>
               Sobre nosotros
             </button>
@@ -57,8 +60,7 @@ function InicioPublico() {
             <span className="utm-etiqueta"><span className="utm-punto" /> UNIVERSIDAD TECNOLÓGICA DEL MAULE</span>
             <h1 id="utm-titulo">Una experiencia académica <em>más cercana.</em></h1>
             <p>
-              Bienvenido a la UTM, una universidad creada para demostrar
-              cómo la tecnología puede facilitar la vida estudiantil en la Región del Maule.
+              Accede a tus servicios académicos y encuentra orientación para tu vida estudiantil en un solo lugar.
             </p>
             <div className="utm-acciones">
               <a className="utm-boton utm-boton-amarillo utm-boton-grande" href="#/login">
@@ -81,23 +83,22 @@ function InicioPublico() {
               <span className="utm-etiqueta">SOBRE NOSOTROS</span>
               <h2 id="utm-sobre-titulo">Educación e innovación en un mismo lugar.</h2>
               <p>
-                La UTM es el entorno universitario,
-                incorporamos Asis you, una propuesta para simplificar el acceso a la información académica.
+                AsisYou integra información académica y orientación para ayudarte a consultar tus notas, asistencia y reglamentos.
               </p>
             </div>
             <div className="utm-beneficios">
               <article className="utm-beneficio">
-                <span className="utm-beneficio-icono" aria-hidden="true">▤</span>
+                <span className="utm-beneficio-icono" aria-hidden="true"><Icon name="book" size={24} /></span>
                 <h3>Información organizada</h3>
                 <p>Consulta asignaturas, calificaciones y asistencia desde un único portal.</p>
               </article>
               <article className="utm-beneficio">
-                <span className="utm-beneficio-icono" aria-hidden="true">✦</span>
+                <span className="utm-beneficio-icono" aria-hidden="true"><Icon name="chat" size={24} /></span>
                 <h3>Orientación académica</h3>
                 <p>Haz preguntas en lenguaje natural y explora simulaciones con AsisYou.</p>
               </article>
               <article className="utm-beneficio">
-                <span className="utm-beneficio-icono" aria-hidden="true">◈</span>
+                <span className="utm-beneficio-icono" aria-hidden="true"><Icon name="screen" size={24} /></span>
                 <h3>Acceso desde cualquier pantalla</h3>
                 <p>Una experiencia web diseñada para computadores y teléfonos móviles.</p>
               </article>
@@ -108,7 +109,7 @@ function InicioPublico() {
       <footer className="utm-pie">
         <div className="utm-contenedor utm-pie-interior">
           <span>© 2026 UTM</span>
-          <span>Asisyou</span>
+          <span>Prototipo académico · Universidad ficticia y datos simulados</span>
         </div>
       </footer>
     </div>
@@ -144,7 +145,7 @@ function LoginPublico({ onSuccess }) {
           <a className="utm-logo-enlace" href="#/" aria-label="Volver al inicio">
             <LogoUTM />
           </a>
-          <a className="utm-volver" href="#/">← Volver al inicio</a>
+          <div className="utm-public-actions"><ThemeToggle /><a className="utm-volver" href="#/">Volver al inicio</a></div>
         </div>
       </header>
       <main className="utm-login-centro">
@@ -156,7 +157,7 @@ function LoginPublico({ onSuccess }) {
 
           <form onSubmit={enviarFormulario} className="utm-login-formulario">
             <label htmlFor="utm-usuario">Usuario</label>
-            <input id="utm-usuario" name="usuario" type="text" autoComplete="username" placeholder="Tu usuario de demostración" required disabled={procesando} />
+            <input id="utm-usuario" name="usuario" type="text" autoComplete="username" placeholder="Ingresa tu usuario" required disabled={procesando} />
             <label htmlFor="utm-clave">Contraseña</label>
             <input id="utm-clave" name="clave" type="password" autoComplete="current-password" placeholder="Ingresa tu contraseña" required disabled={procesando} />
             <button className="utm-boton utm-boton-amarillo utm-boton-ingresar" type="submit" disabled={procesando}>
@@ -165,7 +166,7 @@ function LoginPublico({ onSuccess }) {
             {aviso && <p role="alert" className="utm-login-aviso">{aviso}</p>}
           </form>
         </div>
-        <p className="utm-login-descargo">UTM</p>
+        <p className="utm-login-descargo">Prototipo académico · Universidad ficticia y datos simulados.</p>
       </main>
     </div>
   )

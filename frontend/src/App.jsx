@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import ChatWidget from './components/ChatWidget'
 import AvisosPanel from './components/AvisosPanel'
+import Icon from './components/Icon'
+import ThemeToggle from './components/ThemeToggle'
 import { obtenerPerfil } from './services/api'
 import './App.css'
 import imagenUTMs from './assets/logo-utm.png'
@@ -10,12 +12,12 @@ const MESES = [
 ]
 
 const navItems = [
-  { id: 'inicio', label: 'Inicio', icon: '⌂' },
-  { id: 'asignaturas', label: 'Asignaturas', icon: '▤' },
-  { id: 'notas', label: 'Mis notas', icon: '▧' },
-  { id: 'asistencia', label: 'Asistencia', icon: '✓' },
-  { id: 'evaluaciones', label: 'Evaluaciones', icon: '▦' },
-  { id: 'avisos', label: 'Avisos', icon: '♧' },
+  { id: 'inicio', label: 'Inicio', icon: 'home' },
+  { id: 'asignaturas', label: 'Asignaturas', icon: 'book' },
+  { id: 'notas', label: 'Mis notas', icon: 'grades' },
+  { id: 'asistencia', label: 'Asistencia', icon: 'attendance' },
+  { id: 'evaluaciones', label: 'Evaluaciones', icon: 'calendar' },
+  { id: 'avisos', label: 'Avisos', icon: 'bell' },
 ]
 
 function App({ onLogout }) {
@@ -96,7 +98,7 @@ function App({ onLogout }) {
   return (
     <div className="app-shell">
       <aside className={`sidebar ${sidebarOpen ? 'sidebar--open' : ''}`}>
-        <a className="brand" href="#inicio" onClick={() => setActiveNav('inicio')}>
+        <a className="brand" href="#/portal" onClick={() => { setActiveNav('inicio'); setSidebarOpen(false) }}>
         <span className="utm-simbolo" aria-hidden="true">
           <img 
             src={imagenUTMs} 
@@ -121,8 +123,9 @@ function App({ onLogout }) {
                 setSidebarOpen(false)
               }}
               type="button"
+              aria-current={activeNav === item.id ? 'page' : undefined}
             >
-              <span className="nav-icon" aria-hidden="true">{item.icon}</span>
+              <span className="nav-icon" aria-hidden="true"><Icon name={item.icon} /></span>
               <span>{item.label}</span>
               {item.id === 'avisos' && tieneAvisosImportantes && <span className="nav-dot" aria-label="Avisos de prioridad alta" />}
             </button>
@@ -136,7 +139,7 @@ function App({ onLogout }) {
             <p>AsisYou puede ayudarte con tus dudas académicas.</p>
             <span className="help-card-hint">Abre el asistente ↘</span>
           </div>
-          <div className="sidebar-footer">© 2026 UTM · Portal de nuestra institución</div>
+          <div className="sidebar-footer">© 2026 UTM · Portal estudiantil</div>
         </div>
       </aside>
 
@@ -144,11 +147,12 @@ function App({ onLogout }) {
 
       <main className="main-area">
         <header className="topbar">
-          <button className="mobile-menu" type="button" aria-label="Abrir menú" onClick={() => setSidebarOpen((open) => !open)}>☰</button>
+          <button className="mobile-menu" type="button" aria-label="Abrir menú" onClick={() => setSidebarOpen((open) => !open)} aria-expanded={sidebarOpen}><Icon name="menu" /></button>
           <div className="breadcrumb"><span>Portal estudiantil</span><span className="breadcrumb-separator">/</span><strong>{activeLabel}</strong></div>
           <div className="topbar-actions">
+            <ThemeToggle />
             <button className="icon-button notification-button" aria-label="Ver avisos" type="button" onClick={() => setActiveNav('avisos')}>
-              ♧{tieneAvisosImportantes && <span className="notification-dot" />}
+              <Icon name="bell" />{tieneAvisosImportantes && <span className="notification-dot" />}
             </button>
 
             <div className="profile-menu-wrapper" ref={perfilMenuRef}>
@@ -164,7 +168,7 @@ function App({ onLogout }) {
                   <strong>{perfil?.nombre ?? 'Cargando perfil...'}</strong>
                   <span>Estudiante</span>
                 </span>
-                <span className="profile-chevron" aria-hidden="true">⌄</span>
+                <span className="profile-chevron" aria-hidden="true"><Icon name="chevron" size={16} /></span>
               </button>
 
               {perfilMenuOpen && (
@@ -195,7 +199,7 @@ function App({ onLogout }) {
               <section className="welcome-row">
                 <div>
                   <div className="eyebrow"><span className="eyebrow-line" /> MI ESPACIO ACADÉMICO</div>
-                  <h1>¡Hola, {primerNombre}! <span className="wave">✦</span></h1>
+                  <h1>¡Hola, {primerNombre}!</h1>
                   <p className="welcome-subtitle">Aquí tienes un resumen de tu actividad académica.</p>
                 </div>
                 <div className="semester-pill"><span /> Segundo semestre 2026</div>
@@ -204,7 +208,7 @@ function App({ onLogout }) {
               <section className="summary-grid" aria-label="Resumen académico">
                 <article className="summary-card">
                   <div className="summary-card-top">
-                    <span className="summary-icon summary-icon--yellow">▧</span>
+                    <span className="summary-icon summary-icon--yellow"><Icon name="grades" size={19} /></span>
                     <span className="card-overline">PROMEDIO ACTUAL</span>
                   </div>
 
@@ -219,7 +223,7 @@ function App({ onLogout }) {
 
                 <article className="summary-card">
                   <div className="summary-card-top">
-                    <span className="summary-icon summary-icon--green">✓</span>
+                    <span className="summary-icon summary-icon--green"><Icon name="attendance" size={19} /></span>
                     <span className="card-overline">ASISTENCIA REGISTRADA</span>
                   </div>
 
@@ -234,7 +238,7 @@ function App({ onLogout }) {
 
                 <article className="summary-card">
                   <div className="summary-card-top">
-                    <span className="summary-icon summary-icon--blue">▦</span>
+                    <span className="summary-icon summary-icon--blue"><Icon name="book" size={19} /></span>
                     <span className="card-overline">ASIGNATURAS</span>
                   </div>
 
@@ -246,7 +250,7 @@ function App({ onLogout }) {
                   </div>
 
                   <div className="summary-foot">
-                    {perfil?.carrera ?? 'Perfil académico de demostración'}
+                    {perfil?.carrera ?? 'Carrera no disponible'}
                   </div>
                 </article>
               </section>
@@ -279,16 +283,13 @@ function App({ onLogout }) {
                       </article>
                     ))}
                   </div>
-                  <div className="demo-note">
-                    <span>i</span>
-                    Datos académicos ficticios obtenidos desde PostgreSQL.
-                  </div>
+                  
                 </div>
 
                 <div className="panel upcoming-panel">
                   <div className="panel-heading">
                     <div><h2>Próximas actividades</h2><p>Organiza tus pendientes</p></div>
-                    <button className="more-button" aria-label="Más opciones" type="button">···</button>
+                    
                   </div>
                   <div className="activity-list">
                     {proximasActividades.length === 0 ? (
@@ -322,7 +323,7 @@ function App({ onLogout }) {
               </section>
 
               <section className="assistant-banner">
-                <div className="assistant-banner-mark">✦</div>
+                <div className="assistant-banner-mark"><Icon name="chat" size={25} /></div>
                 <div className="assistant-banner-copy"><span>CONOCE A TU ASISTENTE</span><h2>Tu vida académica, más simple.</h2><p>Pregúntale a AsisYou sobre notas, asistencia, evaluaciones, avisos y reglamentos.</p></div>
                 <div className="assistant-banner-tip">Prueba preguntando<br /><strong>“¿Qué nota necesito para aprobar?”</strong></div>
               </section>
@@ -398,7 +399,7 @@ function App({ onLogout }) {
                         <span>{subject.codigo} · Sección {subject.seccion}</span>
                         <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
                           {(subject.evaluaciones ?? []).map((ev) => (
-                            <div key={ev.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: '0.9rem' }}>
+                            <div key={ev.id} className="nota-detalle">
                               <span>
                                 {ev.nombre} ({ev.ponderacion}%) — <strong>{ev.estado}</strong>
                               </span>
@@ -467,7 +468,7 @@ function App({ onLogout }) {
                   <h2>Evaluaciones</h2>
                   <p>Revisa cuáles evaluaciones ya están cumplidas y cuáles quedan pendientes</p>
                 </div>
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div className="evaluaciones-filtros">
                   <button
                     type="button"
                     className={filtroEvaluaciones === 'todas' ? 'primary-button' : 'text-button'}
@@ -499,7 +500,7 @@ function App({ onLogout }) {
                   {evaluacionesFiltradas.map((ev, index) => (
                     <article className="subject-row" key={ev.id}>
                       <div className={`subject-symbol subject-symbol--${index % 2 === 0 ? 'yellow' : 'blue'}`}>
-                        {ev.cumplida ? '✓' : '•'}
+                        <Icon name={ev.cumplida ? 'check' : 'clock'} />
                       </div>
 
                       <div className="subject-info">

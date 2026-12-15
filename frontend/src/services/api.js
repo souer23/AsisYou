@@ -24,6 +24,9 @@ export async function sendMessage(message, { conFuentes = false } = {}) {
     throw new Error('No se pudo conectar con Django. Comprueba que el servidor esté ejecutándose.')
   }
 
+  if (respuesta.status === 429) {
+    throw new Error('El asistente está ocupado o has enviado varias consultas. Inténtalo en un momento.')
+  }
   if (!respuesta.ok) {
     throw new Error(`El servidor respondió con un error (${respuesta.status}).`)
   }
