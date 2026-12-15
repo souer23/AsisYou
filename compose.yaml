@@ -55,6 +55,7 @@ services:
       ASISYOU_GENERATIVE_RESPONSES: "true"
       ASISYOU_LOG_METRICS: "true"
       ASISYOU_DEBUG_LLM: "false"
+      ASISYOU_ALLOW_REGISTRATION: ${ASISYOU_ALLOW_REGISTRATION:-true}
     depends_on:
       db:
         condition: service_healthy

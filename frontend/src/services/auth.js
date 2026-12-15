@@ -48,3 +48,18 @@ export async function cerrarSesion() {
   if (!respuesta.ok) throw new Error(datos.error || 'No se pudo cerrar sesión.')
   csrfToken = datos.csrfToken || null
 }
+
+
+export async function registrarCuenta(campos) {
+  const token = await obtenerCsrfToken()
+  const respuesta = await fetch('/api/auth/register/', {
+    method: 'POST', credentials: 'same-origin', cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
+    body: JSON.stringify(campos),
+  })
+  const datos = await jsonSeguro(respuesta)
+  if (respuesta.status === 429) throw new Error('Hay varias solicitudes de registro. Intenta en un momento.')
+  if (!respuesta.ok) throw new Error(datos.error || `No se pudo crear la cuenta (${respuesta.status}).`)
+  csrfToken = datos.csrfToken || null
+  return datos.user
+}

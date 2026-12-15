@@ -66,3 +66,12 @@
 .utm-login-descargo { font-size: 12px; color: #636056; text-align: center; }
 @media (max-width: 850px) { .utm-portada { grid-template-columns: 1fr; padding-top: 48px; padding-bottom: 70px; } .utm-portada-visual { width: min(100%, 570px); margin: 0 auto; } .utm-beneficios { grid-template-columns: 1fr; } }
 @media (max-width: 540px) { .utm-contenedor { width: min(100% - 32px, 1180px); } .utm-barra-interior { min-height: 72px; } .utm-simbolo { height: 40px; width: 40px; border-radius: 11px; } .utm-simbolo svg { width: 27px; height: 27px; } .utm-identidad-texto strong { font-size: 20px; } .utm-identidad-texto small { font-size: 10.5px; max-width: 145px; } .utm-enlace-texto { display: none; } .utm-navegacion { gap: 8px; } .utm-navegacion .utm-boton { font-size: 12px; min-height: 40px; padding: 9px 12px; } .utm-portada { padding-top: 49px; gap: 45px; } .utm-portada h1 { font-size: 41px; } .utm-portada-texto > p { font-size: 15px; } .utm-acciones { align-items: stretch; flex-direction: column; } .utm-acciones .utm-boton { width: 100%; } .utm-portada-visual::before { inset: -12px -7px 18px 20px; } .utm-tarjeta-flotante { left: 8px; bottom: 10px; } .utm-seccion-sobre { padding-block: 62px; } .utm-login-tarjeta { padding: 28px 22px; } .utm-volver { font-size: 12px; } .utm-pie-interior { flex-direction: column; } }
+
+/* Registro y cuenta sin perfil académico. */
+.utm-registro-tarjeta { width: min(100%, 540px); }
+.utm-registro-nombres { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.utm-registro-nombres > div { display: grid; gap: 8px; }
+.utm-registro-ayuda { color: var(--muted-strong, #5c5950); font-size: 12px; line-height: 1.5; }
+.utm-login-formulario .utm-registro-mostrar { display: flex; align-items: center; gap: 8px; }
+.utm-login-formulario .utm-registro-mostrar input { width: 17px; height: 17px; min-height: 0; padding: 0; accent-color: #c49f12; }
+@media (max-width: 420px) { .utm-registro-nombres { grid-template-columns: 1fr; } }

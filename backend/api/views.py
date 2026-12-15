@@ -1,5 +1,6 @@
 from decimal import Decimal
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -14,11 +15,12 @@ from .asistente.academico.proveedor_datos import avisos_visibles
 from .asistente.academico.avisos import serializar_aviso
 
 
+@never_cache
 @api_view(["POST"])
 @authentication_classes([SessionAuthentication])
 @permission_classes([IsAuthenticated])
 def chat(request):
-    mensaje = request.data.get("message")
+    mensaje = request.data.get("message") if hasattr(request.data, "get") else None
 
     if not isinstance(mensaje, str) or not mensaje.strip():
         return Response(
@@ -26,19 +28,23 @@ def chat(request):
             status=400,
         )
 
+    if len(mensaje) > 2000:
+        return Response({"error": "La consulta no puede superar 2000 caracteres."}, status=400)
+
     try:
         estudiante = Estudiante.objects.select_related(
             "usuario", "carrera"
         ).get(usuario=request.user)
     except Estudiante.DoesNotExist:
         return Response(
-            {"reply": "No encontré el perfil de estudiante asociado a tu usuario."},
-            status=404,
+            {"error": "Tu cuenta aún no tiene un perfil académico vinculado."},
+            status=403,
         )
 
     return Response(responder_chat(estudiante, mensaje, request.session, incluir_fuentes=True))
 
 
+@never_cache
 @api_view(["GET"])
 @authentication_classes([SessionAuthentication])
 @permission_classes([IsAuthenticated])
@@ -49,8 +55,8 @@ def perfil_demo(request):
         ).get(usuario=request.user)
     except Estudiante.DoesNotExist:
         return Response(
-            {"error": "No encontré el perfil de estudiante asociado a tu usuario."},
-            status=404,
+            {"error": "Tu cuenta aún no tiene un perfil académico vinculado."},
+            status=403,
         )
 
     inscripciones = Inscripcion.objects.filter(

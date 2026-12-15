@@ -5,6 +5,7 @@ import frontUTM from '../assets/FrontUTMS.jpg'
 import './PublicSite.css'
 import Icon from './Icon'
 import ThemeToggle from './ThemeToggle'
+import { RegistroPublico, CuentaPendiente } from './RegistroPublico'
 
 // Navegación hash para mantener el portal sin dependencias adicionales.
 function rutaActual() {
@@ -165,6 +166,7 @@ function LoginPublico({ onSuccess }) {
             </button>
             {aviso && <p role="alert" className="utm-login-aviso">{aviso}</p>}
           </form>
+          <div className="utm-demo-acceso"><a href="#/registro">¿No tienes cuenta? Regístrate</a></div>
         </div>
         <p className="utm-login-descargo">Prototipo académico · Universidad ficticia y datos simulados.</p>
       </main>
@@ -240,10 +242,12 @@ export default function PublicSite({ Portal }) {
 
   // Si ya hay usuario logueado, siempre renderiza el Portal
   if (usuario) {
+    if (!usuario.perfil_academico) return <CuentaPendiente Logo={LogoUTM} usuario={usuario} onLogout={salir} />
     return <Portal onLogout={salir} />
   }
 
   // Si NO hay usuario logueado, muestra Login o Inicio público
   if (ruta === '/login') return <LoginPublico onSuccess={entrar} />
+  if (ruta === '/registro') return <RegistroPublico Logo={LogoUTM} onSuccess={entrar} />
   return <InicioPublico />
 }
