@@ -130,11 +130,8 @@ def perfil_demo(request):
         for ev in evaluaciones:
             nota_obj = notas_map.get(ev.id)
             cumplida = nota_obj is not None
-            estado_eval = (
-                "Cumplida"
-                if cumplida
-                else ("Atrasada" if ev.fecha < hoy else "Pendiente")
-            )
+            # La existencia de una nota no indica si se rindió una evaluación.
+            estado_eval = "Calificada" if cumplida else "Pendiente"
 
             item_eval = {
                 "id": ev.id,
@@ -146,6 +143,7 @@ def perfil_demo(request):
                 "ponderacion": formato_porcentaje(ev.ponderacion),
                 "cumplida": cumplida,
                 "estado": estado_eval,
+                "nota_minima": formato_nota(seccion.nota_minima),
                 "calificacion": (
                     formato_nota(nota_obj.calificacion) if cumplida else None
                 ),
@@ -161,6 +159,11 @@ def perfil_demo(request):
                 formato_nota(promedio) if promedio is not None else None
             ),
             "asistencia": porcentaje,
+            "nota_minima": formato_nota(seccion.nota_minima),
+            "peso_calificado": (
+                formato_porcentaje(notas_calc["peso_considerado"])
+                if "peso_considerado" in notas_calc else None
+            ),
             "evaluaciones": evals_asignatura,
         })
 
@@ -198,6 +201,7 @@ def perfil_demo(request):
         "iniciales": iniciales,
         "carrera": estudiante.carrera.nombre,
         "semestre": estudiante.semestre_actual,
+        "periodos_academicos": sorted({i.seccion.periodo for i in inscripciones if i.seccion.periodo}),
         "total_asignaturas": len(asignaturas),
         "promedio_general": promedio_general,
         "asistencia_general": asistencia_general,

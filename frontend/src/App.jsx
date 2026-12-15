@@ -3,6 +3,7 @@ import ChatWidget from './components/ChatWidget'
 import AvisosPanel from './components/AvisosPanel'
 import Icon from './components/Icon'
 import ThemeToggle from './components/ThemeToggle'
+import { colorAsignatura, NotaVisual, AvanceNotas, AsistenciaVisual } from './components/AcademicIndicators'
 import { obtenerPerfil } from './services/api'
 import './App.css'
 import imagenUTMs from './assets/logo-utm.png'
@@ -20,9 +21,17 @@ const navItems = [
   { id: 'avisos', label: 'Avisos', icon: 'bell' },
 ]
 
+function etiquetaPeriodo(periodo) {
+  const coincidencia = /^(\d{4})-([12])$/.exec(String(periodo))
+  if (!coincidencia) return String(periodo)
+  return `${coincidencia[2] === '1' ? 'Primer' : 'Segundo'} semestre ${coincidencia[1]}`
+}
+
 function App({ onLogout }) {
   const [activeNav, setActiveNav] = useState('inicio')
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [chatOpen, setChatOpen] = useState(false)
   const [perfilMenuOpen, setPerfilMenuOpen] = useState(false)
   const [perfil, setPerfil] = useState(null)
   const [errorPerfil, setErrorPerfil] = useState('')
@@ -71,7 +80,6 @@ function App({ onLogout }) {
   const asistencias = perfil?.asistencias ?? []
   const proximasActividades = perfil?.proximas_actividades ?? []
   const avisos = perfil?.avisos ?? []
-  const tieneAvisosImportantes = avisos.some((a) => a.prioridad === 'ALTA')
 
   const asignaturasDestacadas = [...asignaturas]
     .sort((a, b) => {
@@ -96,7 +104,7 @@ function App({ onLogout }) {
   const activeLabel = navItems.find((item) => item.id === activeNav)?.label ?? 'Inicio'
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${sidebarCollapsed ? 'app-shell--collapsed' : ''}`}>
       <aside className={`sidebar ${sidebarOpen ? 'sidebar--open' : ''}`}>
         <a className="brand" href="#/portal" onClick={() => { setActiveNav('inicio'); setSidebarOpen(false) }}>
         <span className="utm-simbolo" aria-hidden="true">
@@ -123,22 +131,22 @@ function App({ onLogout }) {
                 setSidebarOpen(false)
               }}
               type="button"
+              title={item.label}
+              aria-label={item.label}
               aria-current={activeNav === item.id ? 'page' : undefined}
             >
               <span className="nav-icon" aria-hidden="true"><Icon name={item.icon} /></span>
               <span>{item.label}</span>
-              {item.id === 'avisos' && tieneAvisosImportantes && <span className="nav-dot" aria-label="Avisos de prioridad alta" />}
+
             </button>
           ))}
         </nav>
 
         <div className="sidebar-bottom">
-          <div className="help-card">
-            
-            <strong>¿Necesitas ayuda?</strong>
-            <p>AsisYou puede ayudarte con tus dudas académicas.</p>
-            <span className="help-card-hint">Abre el asistente ↘</span>
-          </div>
+          <button type="button" className="help-card sidebar-help" title="Abrir asistente" aria-label="Abrir asistente" onClick={() => { setChatOpen(true); setSidebarOpen(false) }}>
+            <Icon name="chat" size={22} />
+            <span className="sidebar-help-copy"><strong>AsisYou</strong><small>Consulta tus dudas académicas.</small><span className="help-card-hint">Abrir asistente</span></span>
+          </button>
           <div className="sidebar-footer">© 2026 UTM · Portal estudiantil</div>
         </div>
       </aside>
@@ -148,11 +156,12 @@ function App({ onLogout }) {
       <main className="main-area">
         <header className="topbar">
           <button className="mobile-menu" type="button" aria-label="Abrir menú" onClick={() => setSidebarOpen((open) => !open)} aria-expanded={sidebarOpen}><Icon name="menu" /></button>
+          <button type="button" className="icon-button sidebar-collapse" onClick={() => setSidebarCollapsed(v => !v)} aria-expanded={!sidebarCollapsed} aria-label={sidebarCollapsed ? 'Expandir menú' : 'Contraer menú'} title={sidebarCollapsed ? 'Expandir menú' : 'Contraer menú'}><Icon name="panel" /></button>
           <div className="breadcrumb"><span>Portal estudiantil</span><span className="breadcrumb-separator">/</span><strong>{activeLabel}</strong></div>
           <div className="topbar-actions">
             <ThemeToggle />
             <button className="icon-button notification-button" aria-label="Ver avisos" type="button" onClick={() => setActiveNav('avisos')}>
-              <Icon name="bell" />{tieneAvisosImportantes && <span className="notification-dot" />}
+              <Icon name="bell" />
             </button>
 
             <div className="profile-menu-wrapper" ref={perfilMenuRef}>
@@ -202,22 +211,22 @@ function App({ onLogout }) {
                   <h1>¡Hola, {primerNombre}!</h1>
                   <p className="welcome-subtitle">Aquí tienes un resumen de tu actividad académica.</p>
                 </div>
-                <div className="semester-pill"><span /> Segundo semestre 2026</div>
+                <div className="semester-pill"><span /> {perfil?.periodos_academicos?.length ? perfil.periodos_academicos.map(etiquetaPeriodo).join(' · ') : perfil ? 'Sin período informado' : 'Cargando período…'}</div>
               </section>
 
               <section className="summary-grid" aria-label="Resumen académico">
                 <article className="summary-card">
                   <div className="summary-card-top">
                     <span className="summary-icon summary-icon--yellow"><Icon name="grades" size={19} /></span>
-                    <span className="card-overline">PROMEDIO ACTUAL</span>
+                    <span className="card-overline">PROMEDIO GENERAL ACTUAL</span>
                   </div>
 
                   <div className="summary-value">
-                    {perfil?.promedio_general ?? '—'}
+                    <NotaVisual valor={perfil?.promedio_general} />
                   </div>
 
                   <div className="summary-foot">
-                    Media referencial de asignaturas con notas
+                    Media referencial de {asignaturas.filter(a => a.promedio != null).length} asignaturas con notas. No es la nota final del semestre.
                   </div>
                 </article>
 
@@ -262,9 +271,9 @@ function App({ onLogout }) {
                     <button className="text-button" onClick={() => setActiveNav('asignaturas')} type="button">Ver todas <span>→</span></button>
                   </div>
                   <div className="subject-list">
-                    {asignaturasDestacadas.map((subject, index) => (
+                    {asignaturasDestacadas.map((subject) => (
                       <article className="subject-row" key={subject.codigo}>
-                        <div className={`subject-symbol subject-symbol--${index % 2 === 0 ? 'yellow' : 'blue'
+                        <div className={`subject-symbol subject-symbol--${colorAsignatura(subject.codigo)
                           }`}>
                           {subject.nombre.slice(0, 1)}
                         </div>
@@ -274,10 +283,11 @@ function App({ onLogout }) {
                           <span>
                             {subject.codigo} · Sección {subject.seccion}
                           </span>
+                          <AvanceNotas asignatura={subject} />
                         </div>
 
                         <div className="subject-grade">
-                          <strong>{subject.promedio ?? '—'}</strong>
+                          <NotaVisual valor={subject.promedio} minimo={subject.nota_minima} />
                           <span>Promedio actual</span>
                         </div>
                       </article>
@@ -341,13 +351,13 @@ function App({ onLogout }) {
                 {asignaturas.length === 0 ? (
                   <p>No hay asignaturas disponibles.</p>
                 ) : (
-                  asignaturas.map((subject, index) => (
+                  asignaturas.map((subject) => (
                     <article
                       className="subject-row"
                       key={`${subject.codigo}-${subject.seccion}`}
                     >
                       <div
-                        className={`subject-symbol subject-symbol--${index % 2 === 0 ? 'yellow' : 'blue'
+                        className={`subject-symbol subject-symbol--${colorAsignatura(subject.codigo)
                           }`}
                       >
                         {subject.nombre.charAt(0)}
@@ -361,10 +371,11 @@ function App({ onLogout }) {
                         <span>
                           Asistencia: {subject.asistencia ?? 'No disponible'}
                         </span>
+                        <AvanceNotas asignatura={subject} />
                       </div>
 
                       <div className="subject-grade">
-                        <strong>{subject.promedio ?? '—'}</strong>
+                        <NotaVisual valor={subject.promedio} minimo={subject.nota_minima} />
                         <span>Promedio actual</span>
                       </div>
                     </article>
@@ -388,29 +399,30 @@ function App({ onLogout }) {
                 <p>No hay calificaciones registradas.</p>
               ) : (
                 <div className="subject-list">
-                  {asignaturas.map((subject, index) => (
+                  {asignaturas.map((subject) => (
                     <article className="subject-row" key={subject.codigo} style={{ alignItems: 'flex-start' }}>
-                      <div className={`subject-symbol subject-symbol--${index % 2 === 0 ? 'yellow' : 'blue'}`}>
+                      <div className={`subject-symbol subject-symbol--${colorAsignatura(subject.codigo)}`}>
                         {subject.nombre.charAt(0)}
                       </div>
 
                       <div className="subject-info" style={{ flex: 1 }}>
                         <strong>{subject.nombre}</strong>
                         <span>{subject.codigo} · Sección {subject.seccion}</span>
+                        <AvanceNotas asignatura={subject} />
                         <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
                           {(subject.evaluaciones ?? []).map((ev) => (
                             <div key={ev.id} className="nota-detalle">
                               <span>
-                                {ev.nombre} ({ev.ponderacion}%) — <strong>{ev.estado}</strong>
+                                {ev.nombre} ({ev.ponderacion}%) — <strong>{ev.cumplida ? 'Calificada' : 'Pendiente'}</strong>
                               </span>
-                              <strong>{ev.calificacion ?? 'Pendiente'}</strong>
+                              <NotaVisual valor={ev.calificacion} minimo={subject.nota_minima} vacio="Pendiente" />
                             </div>
                           ))}
                         </div>
                       </div>
 
                       <div className="subject-grade">
-                        <strong>{subject.promedio ?? '—'}</strong>
+                        <NotaVisual valor={subject.promedio} minimo={subject.nota_minima} />
                         <span>Promedio actual</span>
                       </div>
                     </article>
@@ -434,26 +446,20 @@ function App({ onLogout }) {
                 <p>No hay registros de asistencia disponibles.</p>
               ) : (
                 <div className="subject-list">
-                  {asistencias.map((item, index) => (
+                  {asistencias.map((item) => (
                     <article className="subject-row" key={`${item.codigo}-${item.seccion}`}>
-                      <div className={`subject-symbol subject-symbol--${index % 2 === 0 ? 'yellow' : 'blue'}`}>
+                      <div className={`subject-symbol subject-symbol--${colorAsignatura(item.codigo)}`}>
                         {item.asignatura.charAt(0)}
                       </div>
 
                       <div className="subject-info">
                         <strong>{item.asignatura}</strong>
                         <span>{item.codigo} · Sección {item.seccion}</span>
-                        {item.requiere_asistencia ? (
-                          <span>
-                            Presentes: {item.clases_presentes} / {item.clases_realizadas} clases realizadas · Restantes: {item.clases_restantes} · Mínimo: {item.asistencia_minima}%
-                          </span>
-                        ) : (
-                          <span>Esta sección no exige asistencia mínima.</span>
-                        )}
+                        <AsistenciaVisual item={item} />
                       </div>
 
                       <div className="subject-grade">
-                        <strong>{item.porcentaje_actual !== null ? `${item.porcentaje_actual}%` : '—'}</strong>
+                        <strong>{item.porcentaje_actual != null ? `${Number(String(item.porcentaje_actual).replace(',', '.')).toLocaleString('es-CL', { maximumFractionDigits: 2 })}%` : '—'}</strong>
                         <span>Asistencia actual</span>
                       </div>
                     </article>
@@ -466,7 +472,7 @@ function App({ onLogout }) {
               <div className="panel-heading" style={{ flexWrap: 'wrap', gap: 12 }}>
                 <div>
                   <h2>Evaluaciones</h2>
-                  <p>Revisa cuáles evaluaciones ya están cumplidas y cuáles quedan pendientes</p>
+                  <p>Consulta las calificaciones registradas y las evaluaciones pendientes de calificación</p>
                 </div>
                 <div className="evaluaciones-filtros">
                   <button
@@ -481,7 +487,7 @@ function App({ onLogout }) {
                     className={filtroEvaluaciones === 'cumplidas' ? 'primary-button' : 'text-button'}
                     onClick={() => setFiltroEvaluaciones('cumplidas')}
                   >
-                    Cumplidas ({evaluaciones.filter((e) => e.cumplida).length})
+                    Calificadas ({evaluaciones.filter((e) => e.cumplida).length})
                   </button>
                   <button
                     type="button"
@@ -497,9 +503,9 @@ function App({ onLogout }) {
                 <p>No hay evaluaciones para este filtro.</p>
               ) : (
                 <div className="subject-list">
-                  {evaluacionesFiltradas.map((ev, index) => (
+                  {evaluacionesFiltradas.map((ev) => (
                     <article className="subject-row" key={ev.id}>
-                      <div className={`subject-symbol subject-symbol--${index % 2 === 0 ? 'yellow' : 'blue'}`}>
+                      <div className={`subject-symbol subject-symbol--${colorAsignatura(ev.codigo)}`}>
                         <Icon name={ev.cumplida ? 'check' : 'clock'} />
                       </div>
 
@@ -509,13 +515,13 @@ function App({ onLogout }) {
                           {ev.tipo} · Fecha: {ev.fecha} · Ponderación: {ev.ponderacion}%
                         </span>
                         <span>
-                          Estado: <strong>{ev.estado}</strong>
+                          Estado: <strong>{ev.cumplida ? 'Calificada' : 'Pendiente'}</strong>
                         </span>
                       </div>
 
                       <div className="subject-grade">
-                        <strong>{ev.calificacion ?? '—'}</strong>
-                        <span>{ev.cumplida ? 'Calificación' : ev.estado}</span>
+                        <NotaVisual valor={ev.calificacion} minimo={ev.nota_minima} />
+                        <span>{ev.cumplida ? 'Calificación' : 'Sin nota'}</span>
                       </div>
                     </article>
                   ))}
@@ -527,7 +533,7 @@ function App({ onLogout }) {
           )}
         </div>
       </main>
-      <ChatWidget nombreEstudiante={perfil ? primerNombre : null} />
+      <ChatWidget nombreEstudiante={perfil ? primerNombre : null} isOpen={chatOpen} setIsOpen={setChatOpen} />
     </div>
   )
 }

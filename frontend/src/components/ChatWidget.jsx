@@ -7,18 +7,19 @@ import Asisyou from '../assets/Asisyou.png';
 const welcomeMessage = {
   id: 'welcome',
   role: 'assistant',
-  content: 'Puedo ayudarte a consultar tus notas, revisar tu asistencia, conocer tus evaluaciones pendientes, simular calificaciones, consultar avisos y reglamentos. ¿Qué te gustaría consultar?',
+  content: '¿Qué necesitas consultar hoy? Puedo ayudarte con tus notas, asistencia y otras dudas académicas.',
 }
 const suggestions = [
   '¿Qué promedio llevo?',
   '¿Cuánto llevo de asistencia?',
-  '¿Qué evaluaciones tengo pendientes?',
   '¿Cómo justifico una ausencia?',
+  '¿Qué evaluaciones tengo pendientes?',
   '¿Tengo algún aviso importante?',
+  '¿Qué nota necesito para aprobar Bases de Datos?',
 ]
 
-function ChatWidget({ nombreEstudiante }) {
-  const [isOpen, setIsOpen] = useState(false)
+function ChatWidget({ nombreEstudiante, isOpen, setIsOpen }) {
+  const [lado, setLado] = useState('right')
   const [isExpanded, setIsExpanded] = useState(false)
   const [message, setMessage] = useState('')
   const [messages, setMessages] = useState([welcomeMessage])
@@ -26,15 +27,18 @@ function ChatWidget({ nombreEstudiante }) {
   const [esperaLarga, setEsperaLarga] = useState(false)
   const [error, setError] = useState('')
   const inputRef = useRef(null)
-  const messagesEndRef = useRef(null)
+  const chatMessagesRef = useRef(null)
 
   useEffect(() => {
     if (isOpen) inputRef.current?.focus()
   }, [isOpen])
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [messages, isLoading])
+    const area = chatMessagesRef.current
+    if (!isOpen || !area) return
+    // Al abrir o reiniciar, se muestra el saludo desde el comienzo.
+    area.scrollTop = messages.length === 1 && !isLoading ? 0 : area.scrollHeight
+  }, [messages, isLoading, isOpen])
 
   useEffect(() => {
     if (!isLoading) return
@@ -101,7 +105,7 @@ function ChatWidget({ nombreEstudiante }) {
   return (
     <>
       {!isOpen && (
-        <button className="chat-launcher" type="button" onClick={() => setIsOpen(true)} aria-label="Abrir chat de AsisYou">
+        <button className={`chat-launcher ${lado === 'left' ? 'chat-launcher--left' : ''}`} type="button" onClick={() => setIsOpen(true)} aria-label="Abrir chat de AsisYou">
           <span className="launcher-sparkle">
             <img src={Asisyou} alt="AsisYou" className="launcher-avatar" />
           </span>
@@ -110,14 +114,15 @@ function ChatWidget({ nombreEstudiante }) {
       )}
 
       {isOpen && (
-        <section className={`chat-window ${isExpanded ? 'chat-window--expanded' : ''}`} aria-label="Asistente AsisYou">
+        <section className={`chat-window ${isExpanded ? 'chat-window--expanded' : ''} ${lado === 'left' ? 'chat-window--left' : ''}`} aria-label="Asistente AsisYou">
           <header className="chat-header">
             <div className="chat-brand-icon">
               <img src={Asisyou} alt="AsisYou" className="launcher-avatar" />
             </div>
             <div className="chat-header-copy"><strong>AsisYou</strong><span><i /> Asistente académico</span></div>
             <div className="chat-header-actions">
-              <button type="button" onClick={reiniciarChat} disabled={isLoading} aria-label="Nueva conversación" title="Nueva conversación"><Icon name="refresh" size={19} /></button>
+              <button type="button" className="chat-side-switch" onClick={() => setLado(v => v === 'right' ? 'left' : 'right')} aria-label={lado === 'right' ? 'Mover chat a la izquierda' : 'Mover chat a la derecha'} title={lado === 'right' ? 'Mover chat a la izquierda' : 'Mover chat a la derecha'}><Icon name="swap" size={19} /></button>
+              <button type="button" className="chat-reset" onClick={reiniciarChat} disabled={isLoading} aria-label="Nueva conversación" title="Nueva conversación"><span aria-hidden="true">↻</span></button>
               <button type="button" onClick={() => setIsExpanded((expanded) => !expanded)} aria-label={isExpanded ? 'Reducir chat' : 'Ampliar chat'} title={isExpanded ? 'Reducir' : 'Ampliar'}><Icon name={isExpanded ? 'shrink' : 'expand'} size={19} /></button>
               <button type="button" onClick={() => setIsOpen(false)} aria-label="Cerrar chat" title="Cerrar"><Icon name="close" size={19} /></button>
             </div>
@@ -125,7 +130,7 @@ function ChatWidget({ nombreEstudiante }) {
 
           <div className="chat-context">Consultas académicas y reglamentos</div>
 
-          <div className="chat-messages" aria-live="polite">
+          <div className="chat-messages" ref={chatMessagesRef} aria-live="polite">
             <div className="chat-day-label">HOY</div>
             {messages.map((item) => (
               <div className={`message-row message-row--${item.role}`} key={item.id}>
@@ -154,15 +159,19 @@ function ChatWidget({ nombreEstudiante }) {
               </div>
             )}
             {error && <div className="chat-error" role="alert"><strong>No se pudo completar la solicitud.</strong><span>{error}</span><button type="button" onClick={() => setError('')}>Cerrar</button></div>}
-            <div ref={messagesEndRef} />
+            {messages.length === 1 && !isLoading && (
+              <div className="suggestions suggestions--integrated">
+                <span>Preguntas frecuentes</span>
+                {suggestions.slice(0, 3).map(suggestion => <button type="button" key={suggestion} onClick={() => useSuggestion(suggestion)}>{suggestion}<span aria-hidden="true">↗</span></button>)}
+                <details className="suggestions-more">
+                  <summary>Más preguntas</summary>
+                  <div>
+                    {suggestions.slice(3).map(suggestion => <button type="button" key={suggestion} onClick={() => useSuggestion(suggestion)}>{suggestion}<span aria-hidden="true">↗</span></button>)}
+                  </div>
+                </details>
+              </div>
+            )}
           </div>
-
-          {messages.length === 1 && !isLoading && (
-            <div className="suggestions">
-              <span>PUEDES PREGUNTARME</span>
-              {suggestions.map((suggestion) => <button type="button" key={suggestion} onClick={() => useSuggestion(suggestion)}>{suggestion}<span>↗</span></button>)}
-            </div>
-          )}
 
           <form className="chat-composer" onSubmit={handleSubmit}>
             <label className="sr-only" htmlFor="asisyou-message">Escribe tu pregunta</label>

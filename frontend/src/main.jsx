@@ -5,6 +5,7 @@ import './index.css'
 import App from './App.jsx'
 import { inicializarTema } from './theme'
 import './theme.css'
+import './academic-polish.css'
 
 inicializarTema()
 

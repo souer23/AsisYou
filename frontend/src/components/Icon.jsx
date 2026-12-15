@@ -21,6 +21,8 @@ const paths = {
   check: <path d="m5 12 4 4 10-10"/>,
   clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
   arrow: <path d="M4 12h16m-6-6 6 6-6 6"/>,
+  panel: <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></>,
+  swap: <path d="M3 8h18m-4-4 4 4-4 4M21 16H3m4-4-4 4 4 4"/>,
   logout: <><path d="M10 4H5v16h5m4-12 4 4-4 4m-5-4h9"/></>,
 }
 
